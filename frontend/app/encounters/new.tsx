@@ -13,8 +13,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import api from '../../src/api';
-import { uploadDictation } from '../../src/wave3/api';
-import { VoiceDictationSheet } from '../../src/voice-dictation-sheet';
 import { invalidateCached } from '../../src/data-cache';
 import { COLORS, FONTS, RADIUS } from '../../src/theme';
 import { goBackSafe } from '../../src/nav';
@@ -37,12 +35,12 @@ export default function EncounterFormScreen() {
 
   const [loadingExisting, setLoadingExisting] = useState(isEdit);
   const [saving, setSaving] = useState(false);
-  const [dictateOpen, setDictateOpen] = useState(false);
 
   const [phone, setPhone] = useState(isEdit ? '' : (params.patient_phone || ''));
   const [name, setName] = useState(isEdit ? '' : (params.patient_name || ''));
   const [age, setAge] = useState(isEdit ? '' : (params.patient_age || ''));
   const [sex, setSex] = useState(isEdit ? '' : (params.patient_sex || ''));
+  const [address, setAddress] = useState('');
   const [chief, setChief] = useState(isEdit ? '' : (params.chief_complaint || ''));
   const [subjective, setSubjective] = useState('');
   const [objective, setObjective] = useState('');
@@ -62,8 +60,6 @@ export default function EncounterFormScreen() {
   const [invMri, setInvMri] = useState('');
   const [invFindings, setInvFindings] = useState('');
   const [diagnoses, setDiagnoses] = useState<string[]>([]);
-  const [dxInput, setDxInput] = useState('');
-  const [dxSuggestions, setDxSuggestions] = useState<string[]>([]);
   const [followUp, setFollowUp] = useState<string>('');
   const [pastVisit, setPastVisit] = useState<any | null>(null);
   const [completing, setCompleting] = useState(false);
@@ -78,6 +74,7 @@ export default function EncounterFormScreen() {
         setName(data.patient_name || '');
         setAge(data.patient_age || '');
         setSex(data.patient_sex || '');
+        setAddress(data.patient_address || '');
         setChief(data.chief_complaint || '');
         setSubjective(data.subjective || '');
         setObjective(data.objective || '');
@@ -116,47 +113,6 @@ export default function EncounterFormScreen() {
     return () => clearTimeout(t);
   }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Diagnosis typeahead from clinic registry.
-  useEffect(() => {
-    const t = setTimeout(async () => {
-      try {
-        const { data } = await api.get('/diagnoses', { params: { q: dxInput } });
-        const labels: string[] = (data?.items || []).map((i: any) => i.label);
-        setDxSuggestions(labels.filter((l) => !diagnoses.some((d) => d.toLowerCase() === l.toLowerCase())));
-      } catch { setDxSuggestions([]); }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [dxInput, diagnoses]);
-
-  const addDx = useCallback((label: string) => {
-    const v = label.trim();
-    if (!v) return;
-    setDiagnoses((prev) => (prev.some((d) => d.toLowerCase() === v.toLowerCase()) ? prev : [...prev, v]));
-    setDxInput('');
-  }, []);
-
-  const removeDx = useCallback((label: string) => {
-    setDiagnoses((prev) => prev.filter((d) => d !== label));
-  }, []);
-
-  const onDictation = useCallback((r: any) => {
-    const p = r?.parsed || {};
-    if (p.chief_complaint) setChief((cur) => cur || p.chief_complaint);
-    if (p.subjective) setSubjective((cur) => (cur ? `${cur}\n${p.subjective}` : p.subjective));
-    if (p.objective) setObjective((cur) => (cur ? `${cur}\n${p.objective}` : p.objective));
-    if (p.assessment) setAssessment((cur) => (cur ? `${cur}\n${p.assessment}` : p.assessment));
-    if (p.plan) setPlan((cur) => (cur ? `${cur}\n${p.plan}` : p.plan));
-    if (Array.isArray(p.diagnoses) && p.diagnoses.length) {
-      setDiagnoses((prev) => {
-        const merged = [...prev];
-        for (const d of p.diagnoses) {
-          if (!merged.some((m) => m.toLowerCase() === String(d).toLowerCase())) merged.push(String(d));
-        }
-        return merged;
-      });
-    }
-  }, []);
-
   // Past-visit context (create mode) — surface the patient's most recent
   // encounter so the doctor starts with continuity.
   useEffect(() => {
@@ -194,6 +150,7 @@ export default function EncounterFormScreen() {
         patient_phone: phone.trim(),
         patient_age: age.trim(),
         patient_sex: sex,
+        patient_address: address.trim(),
         chief_complaint: chief.trim(),
         subjective: subjective.trim(),
         objective: objective.trim(),
@@ -232,7 +189,7 @@ export default function EncounterFormScreen() {
       setSaving(false);
       setCompleting(false);
     }
-  }, [name, phone, age, sex, chief, subjective, objective, assessment, plan, ipss, invBlood, invPsa, invUsg, invUroflow, invCt, invMri, invFindings, bp, pulse, temp, spo2, weight, diagnoses, followUp, isEdit, editId, router, bookingId, patientUserId]);
+  }, [name, phone, age, sex, address, chief, subjective, objective, assessment, plan, ipss, invBlood, invPsa, invUsg, invUroflow, invCt, invMri, invFindings, bp, pulse, temp, spo2, weight, diagnoses, followUp, isEdit, editId, router, bookingId, patientUserId]);
 
   if (loadingExisting) {
     return (
@@ -250,10 +207,6 @@ export default function EncounterFormScreen() {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{isEdit ? 'Edit Encounter' : 'New Encounter'}</Text>
         <View style={{ flex: 1 }} />
-        <TouchableOpacity style={styles.dictateBtn} onPress={() => setDictateOpen(true)} testID="encform-dictate">
-          <Ionicons name="mic" size={16} color="#fff" />
-          <Text style={styles.dictateText}>Dictate</Text>
-        </TouchableOpacity>
       </View>
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
@@ -289,15 +242,17 @@ export default function EncounterFormScreen() {
             <TextInput style={[styles.input, { flex: 2 }]} placeholder="Patient name *" placeholderTextColor={COLORS.textDisabled} value={name} onChangeText={setName} testID="encform-name" />
           </View>
           <View style={styles.rowWrap}>
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="Age" placeholderTextColor={COLORS.textDisabled} keyboardType="number-pad" value={age} onChangeText={setAge} />
+            <TextInput style={[styles.input, { flex: 1 }]} placeholder="Age" placeholderTextColor={COLORS.textDisabled} keyboardType="number-pad" value={age} onChangeText={setAge} testID="encform-age" />
             <View style={[styles.sexRow, { flex: 2.4 }]}>
               {SEXES.map((s) => (
-                <TouchableOpacity key={s} style={[styles.sexChip, sex === s && styles.sexChipActive]} onPress={() => setSex(sex === s ? '' : s)}>
+                <TouchableOpacity key={s} style={[styles.sexChip, sex === s && styles.sexChipActive]} onPress={() => setSex(sex === s ? '' : s)} testID={`encform-sex-${s.toLowerCase()}`}>
                   <Text style={[styles.sexChipText, sex === s && styles.sexChipTextActive]}>{s}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           </View>
+
+          <TextInput style={styles.input} placeholder="Address (street, city, PIN)" placeholderTextColor={COLORS.textDisabled} value={address} onChangeText={setAddress} testID="encform-address" />
 
           <Text style={styles.section}>Vitals</Text>
           <View style={styles.quickVitalsRow}>
@@ -327,119 +282,22 @@ export default function EncounterFormScreen() {
             </TouchableOpacity>
           </View>
           <View style={styles.rowWrap}>
-            <TextInput style={[styles.input, styles.vital]} placeholder="BP" placeholderTextColor={COLORS.textDisabled} value={bp} onChangeText={setBp} />
-            <TextInput style={[styles.input, styles.vital]} placeholder="Pulse" placeholderTextColor={COLORS.textDisabled} value={pulse} onChangeText={setPulse} />
-            <TextInput style={[styles.input, styles.vital]} placeholder="Temp" placeholderTextColor={COLORS.textDisabled} value={temp} onChangeText={setTemp} />
-            <TextInput style={[styles.input, styles.vital]} placeholder="SpO₂" placeholderTextColor={COLORS.textDisabled} value={spo2} onChangeText={setSpo2} />
-            <TextInput style={[styles.input, styles.vital]} placeholder="Wt (kg)" placeholderTextColor={COLORS.textDisabled} value={weight} onChangeText={setWeight} />
+            <TextInput style={[styles.input, styles.vital]} placeholder="BP" placeholderTextColor={COLORS.textDisabled} value={bp} onChangeText={setBp} testID="encform-vital-bp" />
+            <TextInput style={[styles.input, styles.vital]} placeholder="Pulse" placeholderTextColor={COLORS.textDisabled} value={pulse} onChangeText={setPulse} testID="encform-vital-pulse" />
+            <TextInput style={[styles.input, styles.vital]} placeholder="Temp" placeholderTextColor={COLORS.textDisabled} value={temp} onChangeText={setTemp} testID="encform-vital-temp" />
+            <TextInput style={[styles.input, styles.vital]} placeholder="SpO₂" placeholderTextColor={COLORS.textDisabled} value={spo2} onChangeText={setSpo2} testID="encform-vital-spo2" />
+            <TextInput style={[styles.input, styles.vital]} placeholder="Wt (kg)" placeholderTextColor={COLORS.textDisabled} value={weight} onChangeText={setWeight} testID="encform-vital-weight" />
           </View>
 
           <Text style={styles.section}>Chief Complaint</Text>
-          <TextInput style={styles.input} placeholder="Chief complaint" placeholderTextColor={COLORS.textDisabled} value={chief} onChangeText={setChief} testID="encform-chief" />
+          <TextInput style={[styles.input, styles.multi]} placeholder="Chief complaint / reason for visit" placeholderTextColor={COLORS.textDisabled} value={chief} onChangeText={setChief} multiline testID="encform-chief" />
 
-          <Text style={styles.section}>IPSS</Text>
-          <View style={styles.rowWrap}>
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="IPSS score (e.g. 18/35 severe)" placeholderTextColor={COLORS.textDisabled} value={ipss} onChangeText={setIpss} testID="encform-ipss" />
-            <TouchableOpacity style={styles.ipssBtn} onPress={() => router.push('/ipss' as any)} testID="encform-ipss-tool">
-              <Ionicons name="calculator-outline" size={16} color={COLORS.primaryDark} />
-              <Text style={styles.ipssBtnText}>Tool</Text>
-            </TouchableOpacity>
+          <View style={styles.intakeHint}>
+            <Ionicons name="information-circle-outline" size={15} color={COLORS.primaryDark} />
+            <Text style={styles.intakeHintText}>
+              This is the patient intake. Clinical details (examination, investigations, diagnosis, medicines) are added by the doctor on the prescription.
+            </Text>
           </View>
-
-          <Text style={styles.section}>Investigations (Findings)</Text>
-          <View style={styles.rowWrap}>
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="Blood" placeholderTextColor={COLORS.textDisabled} value={invBlood} onChangeText={setInvBlood} testID="encform-inv-blood" />
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="PSA" placeholderTextColor={COLORS.textDisabled} value={invPsa} onChangeText={setInvPsa} testID="encform-inv-psa" />
-          </View>
-          <View style={styles.rowWrap}>
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="USG" placeholderTextColor={COLORS.textDisabled} value={invUsg} onChangeText={setInvUsg} testID="encform-inv-usg" />
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="Uroflowmetry" placeholderTextColor={COLORS.textDisabled} value={invUroflow} onChangeText={setInvUroflow} testID="encform-inv-uroflow" />
-          </View>
-          <View style={styles.rowWrap}>
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="CT" placeholderTextColor={COLORS.textDisabled} value={invCt} onChangeText={setInvCt} />
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="MRI" placeholderTextColor={COLORS.textDisabled} value={invMri} onChangeText={setInvMri} />
-          </View>
-          <TextInput style={[styles.input, styles.multi]} placeholder="Other investigation findings / notes" placeholderTextColor={COLORS.textDisabled} value={invFindings} onChangeText={setInvFindings} multiline testID="encform-inv-findings" />
-
-          <Text style={styles.section}>Doctor{'\u2019'}s Clinical Note</Text>
-          <TextInput style={[styles.input, styles.multi]} placeholder="Subjective — history & symptoms" placeholderTextColor={COLORS.textDisabled} value={subjective} onChangeText={setSubjective} multiline />
-          <TextInput style={[styles.input, styles.multi]} placeholder="Objective — examination findings" placeholderTextColor={COLORS.textDisabled} value={objective} onChangeText={setObjective} multiline />
-          <TextInput style={[styles.input, styles.multi]} placeholder="Assessment — impression / differential" placeholderTextColor={COLORS.textDisabled} value={assessment} onChangeText={setAssessment} multiline />
-          <TextInput style={[styles.input, styles.multi]} placeholder="Plan — investigations, Rx, follow-up" placeholderTextColor={COLORS.textDisabled} value={plan} onChangeText={setPlan} multiline />
-
-          <Text style={styles.section}>Diagnoses</Text>
-          <View style={styles.chipsRow}>
-            {diagnoses.map((d) => (
-              <TouchableOpacity key={d} style={styles.dxChip} onPress={() => removeDx(d)}>
-                <Text style={styles.dxChipText}>{d}</Text>
-                <Ionicons name="close" size={12} color={COLORS.primaryDark} />
-              </TouchableOpacity>
-            ))}
-          </View>
-          <View style={styles.dxInputRow}>
-            <TextInput
-              style={[styles.input, { flex: 1, marginBottom: 0 }]}
-              placeholder="Add diagnosis…"
-              placeholderTextColor={COLORS.textDisabled}
-              value={dxInput}
-              onChangeText={setDxInput}
-              onSubmitEditing={() => addDx(dxInput)}
-              testID="encform-dx-input"
-            />
-            <TouchableOpacity style={styles.dxAddBtn} onPress={() => addDx(dxInput)} disabled={!dxInput.trim()}>
-              <Ionicons name="add" size={20} color="#fff" />
-            </TouchableOpacity>
-          </View>
-          {dxSuggestions.length > 0 && (
-            <View style={styles.suggestions}>
-              {dxSuggestions.slice(0, 6).map((s) => (
-                <TouchableOpacity key={s} style={styles.suggestionChip} onPress={() => addDx(s)}>
-                  <Text style={styles.suggestionText}>{s}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-
-          <Text style={styles.section}>Follow-up</Text>
-          <View style={styles.chipsRow}>
-            {[
-              { label: '1 week', days: 7 },
-              { label: '2 weeks', days: 14 },
-              { label: '1 month', days: 30 },
-              { label: '3 months', days: 90 },
-            ].map((opt) => {
-              const val = (() => { const d = new Date(); d.setDate(d.getDate() + opt.days); return d.toISOString().slice(0, 10); })();
-              const active = followUp === val;
-              return (
-                <TouchableOpacity
-                  key={opt.label}
-                  style={[styles.fuChip, active && styles.fuChipActive]}
-                  onPress={() => setFollowUp(active ? '' : val)}
-                  testID={`encform-fu-${opt.days}`}
-                >
-                  <Text style={[styles.fuChipText, active && styles.fuChipTextActive]}>{opt.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-            {!!followUp && (
-              <TouchableOpacity style={styles.fuClear} onPress={() => setFollowUp('')} testID="encform-fu-clear">
-                <Ionicons name="close" size={13} color="#B45309" />
-                <Text style={styles.fuClearText}>Clear</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-          <TextInput
-            style={styles.input}
-            placeholder="Follow-up date (YYYY-MM-DD)"
-            placeholderTextColor={COLORS.textDisabled}
-            value={followUp}
-            onChangeText={setFollowUp}
-            autoCapitalize="none"
-            testID="encform-fu-input"
-          />
-          {!!followUp && (
-            <Text style={styles.fuHint}>Patient will be listed under Follow-ups on {followUp}. You{'\u2019'}ll get a reminder that morning.</Text>
-          )}
 
           <TouchableOpacity
             style={[styles.saveBtn, saving && { opacity: 0.6 }]}
@@ -464,16 +322,6 @@ export default function EncounterFormScreen() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-
-      <VoiceDictationSheet
-        visible={dictateOpen}
-        onClose={() => setDictateOpen(false)}
-        onResult={onDictation}
-        upload={(uri, filename) => uploadDictation('/ai/encounter-dictation', uri, { filename })}
-        title="Voice → Clinical Note"
-        subtitle="Dictate the encounter out loud. We'll structure it into SOAP sections."
-        example={'"55-year-old male with burning micturition for 3 days. Afebrile, abdomen soft. Impression: UTI. Plan urine culture and empirical Nitrofurantoin, review in 5 days."'}
-      />
     </SafeAreaView>
   );
 }
@@ -498,6 +346,8 @@ const styles = StyleSheet.create({
     ...FONTS.body, fontSize: 14, color: COLORS.textPrimary, marginBottom: 8,
   },
   multi: { minHeight: 74, textAlignVertical: 'top' },
+  intakeHint: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: COLORS.primary + '0D', borderRadius: RADIUS.md, padding: 12, marginTop: 16 },
+  intakeHintText: { ...FONTS.body, fontSize: 12.5, color: COLORS.textPrimary, flex: 1, lineHeight: 18 },
   vital: { flex: 1, paddingHorizontal: 8 },
   quickVitalsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   qvChip: {

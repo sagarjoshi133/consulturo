@@ -1,0 +1,52 @@
+{
+  "summary": "Tested the encounter INTAKE -> Prescription Generated -> Closed workflow on both backend and frontend. Backend: 11 of 12 pytest cases pass. Intake create sets reg_no, address, stage=open and payment=pending. start-consultation stamps fee 500 and sets in_consultation. A final Rx with encounter_id sets stage=completed and the prescription_id. A receipt that covers the fee sets paid+closed. A partial receipt stays pending. A reception draft Rx does not complete the encounter. Waive works for the owner (waived+closed) and returns 403 for a reception user (can_prescribe=false). Manual close works while payment is pending. close on a missing id returns 404. One failure: finalising an Rx AFTER the encounter is paid, waived or closed moves stage from 'closed' back to 'completed'. Frontend (375x667, force_view=mobile): the intake form shows only Patient, Vitals and Chief Complaint plus the hint, with no IPSS/Investigations/SOAP/Diagnoses/Follow-up sections. /prescriptions/new?encounterId prefills name, phone, age, sex, address, complaint, BP and pulse. The detail screen shows Reg No, address, the Open -> Prescription Generated -> Closed badges, Write Prescription, Record payment and Waive. Record payment opens billing prefilled with Consultation 500; saving it sets Paid + Closed and hides the Close button. Close shows a confirm with the PENDING warning, and Waive shows a confirm and then 'Waived by'. As reception, Waive is hidden and the Rx form offers only 'Save as Draft for Doctor'. No deprecated Expo packages were found.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST/PUT /api/prescriptions (mark_encounter_completed in routers/encounters.py:924)", "issue": "Finalising an Rx on an encounter that is already closed (paid, waived or closed by hand) unconditionally sets stage='completed', so the encounter reopens as 'Prescription Generated' even though payment is settled. Fix: do not downgrade when stage=='closed' (or payment_status in paid/waived); set only prescription_id/completed_at.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "Razorpay verify (_mark_target_paid) for target_kind=receipt", "issue": "recompute_encounter_payment is called only from POST /api/receipts. A receipt created with paid=0 ('Pending Razorpay') and later paid via Razorpay never flips the encounter to paid/closed."},
+      {"endpoint": "DELETE /api/receipts/{id}", "issue": "Does not recompute the linked encounter's payment status, so the encounter stays 'paid'/closed after its only receipt is deleted."},
+      {"endpoint": "GET /api/encounters/worklist", "issue": "counts dict has no 'closed' key (line 409), so closed encounters are not counted or filterable."},
+      {"endpoint": "POST /api/encounters", "issue": "No phone validation: 'patient_phone':'900007772A' was accepted. Also start-consultation (fee stamp + in_consultation) is callable by reception because the frontend 'Write Prescription' button calls it for every staff role."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Encounter detail Waive gating", "issue": "canWaive uses the role list ['doctor','owner','primary_owner','partner','super_owner'] ([id].tsx:25,51), but backend is_prescriber is owner-tier OR can_prescribe=true. A 'doctor' without can_prescribe sees Waive and gets a 403; a reception/nurse with can_prescribe=true cannot see Waive. Use user.can_prescribe / owner-tier, the same as prescriptions/new.tsx:100.", "testID": "encdet-waive", "priority": "MEDIUM"},
+      {"component": "Encounter detail 'Write Prescription'", "issue": "Shown to non-prescribers (reception) and on closed/waived encounters. For reception it calls start-consultation (stamps fee, sets in_consultation) and opens the draft-only Rx form, so the label is misleading. On closed encounters it leads to the stage-regression bug.", "testID": "encdet-start-consult", "priority": "MEDIUM"},
+      {"component": "Intake form validation on web", "issue": "Missing-name validation uses Alert.alert (encounters/new.tsx:142), which does nothing on react-native-web, so Save gives no feedback on web.", "testID": "encform-save", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Encounters worklist/timeline", "issue": "app/encounters/index.tsx (STAGES/STAGE_META/Counts) and timeline.tsx have no 'closed' stage and still label 'completed' as 'Completed' instead of 'Prescription Generated'. Closed encounters get no badge or tab in the list.", "affected_testIDs": []},
+      {"flow": "Encounter -> Rx prefill", "issue": "Reg No is not prefilled on the Rx form (rx-reg is blank; the backend re-derives it from the phone). Intake Temp/SpO2/Weight are not carried into the Rx because the Rx form has only Pulse/BP.", "affected_testIDs": ["rx-reg"]},
+      {"flow": "Rx save from encounter", "issue": "After 'Save Changes (no PDF)' launched from an encounter, the app goes to /dashboard instead of back to the encounter detail.", "affected_testIDs": ["rx-save-only"]}
+    ],
+    "design_issues": [
+      {"screen": "Encounter detail header", "issues": ["Touch targets below 44px: encdet-back is 30x32, encdet-export/edit/delete are 36x39"]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_encounter_intake_lifecycle.py", "/app/test_reports/pytest/pytest_iter41.xml"],
+  "action_items": [
+    "HIGH: In mark_encounter_completed, skip setting stage='completed' when the encounter is already 'closed' (keep closed, just attach prescription_id).",
+    "Gate the Waive button with the same rule as the backend: owner-tier OR user.can_prescribe.",
+    "Hide or relabel 'Write Prescription' for non-prescribers and for closed encounters (or avoid calling start-consultation for reception).",
+    "Add a 'closed' stage to the encounters worklist UI (tabs, badge, counts) and backend worklist counts. Relabel 'completed' as 'Prescription Generated' in index.tsx and timeline.tsx.",
+    "Call recompute_encounter_payment after Razorpay receipt verification and after receipt deletion.",
+    "Use a web-safe alert (window.alert) for the missing-name validation on the intake form.",
+    "Optional: prefill Reg No on the Rx form from the encounter, and navigate back to the encounter after saving an Rx."
+  ],
+  "critical_code_review_comments": [
+    "routers/encounters.py is 1161 lines and prescriptions/new.tsx is 1492 lines, both over 700 lines; consider splitting.",
+    "Intake form still sends the legacy subjective/ipss/inv_*/diagnoses/follow_up fields in the body (encounters/new.tsx:155-165). This is harmless because edit mode preserves the loaded values, but it is dead state for new intakes.",
+    "mark_encounter_completed updates by encounter_id without a clinic scope check."
+  ],
+  "updated_files": ["/app/frontend/app/encounters/new.tsx (added testIDs only: encform-age, encform-sex-{male|female|other}, encform-vital-{bp|pulse|temp|spo2|weight})", "/app/backend/tests/test_encounter_intake_lifecycle.py (new)"],
+  "success_rate": {"backend": "92% (11/12)", "frontend": "95% (all requested flows pass; gating and label issues noted)"},
+  "seed_data_creation": "A temporary TEST_recep_t1 reception user, session, clinic_membership and consent were created and then deleted (the pytest fixture now self-seeds and tears these down). All TEST_ encounters, receipts and prescriptions were deleted by id. Side effect: reg_no allocation may have added patient-registry/reg-no counter rows for the test phones 90000xxxxx.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Headless Playwright's desktop UA triggers the desktop sidebar layout at 375px. Set localStorage force_view='mobile' along with session_token. New staff test users hit a consent modal (POST /api/consent) and a phone-gate modal (fill phone-gate-input + phone-gate-save). Owner token test_session_1781009714553, clinic clinic_a97b903f2fb2, default fee 500.",
+  "rca_of_issue": "Stage regression: prescriptions.py:157-160/243-247 calls mark_encounter_completed whenever an Rx is finalised with encounter_id, and that function does an unconditional $set stage='completed'. Repro: create encounter -> start-consultation -> receipt 500 (stage closed) -> POST /api/prescriptions final with encounter_id -> stage becomes 'completed'. Mitigation: add the filter {stage: {$ne: 'closed'}} for the stage update and attach prescription_id separately."
+}

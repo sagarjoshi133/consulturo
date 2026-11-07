@@ -286,7 +286,16 @@ async def delete_receipt(request: Request, receipt_id: str, user=Depends(require
     clinic_id = await resolve_clinic_id(request, user)
     q: Dict[str, Any] = tenant_filter(user, clinic_id, allow_global=True)
     q["receipt_id"] = receipt_id
+    victim = await db.receipts.find_one(q, {"_id": 0, "encounter_id": 1})
     result = await db.receipts.delete_one(q)
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Receipt not found")
+    # Keep the linked encounter's payment status in sync after removal.
+    enc_id = (victim or {}).get("encounter_id")
+    if enc_id:
+        try:
+            from routers.encounters import recompute_encounter_payment
+            await recompute_encounter_payment(enc_id)
+        except Exception:
+            pass
     return {"ok": True}

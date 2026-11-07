@@ -1151,3 +1151,22 @@ windows → they leaked into every centre → slots perpetually "out of sync". F
 location_id: Optional[str] to AvailabilitySlot (models.py). Verified PUT round-trip now preserves
 location_id; slots scoped correctly (Race Course morning only, Shivansh evening only).
 Plus the frontend setWins functional-updater fix (Apply-to-all/presets now affect all days).
+
+## Encounter intake → Rx → billing workflow (2026-06)
+- Encounter = short INTAKE only: name, age, sex, mobile, auto Reg No (allocate_reg_no), address,
+  chief complaint + Vitals. All other clinical fields (IPSS/investigations/SOAP/diagnoses/follow-up)
+  removed from app/encounters/new.tsx; they live only in the doctor's Rx form (isPrescriber-gated).
+- Backend: EncounterBody/PatchBody + create now store patient_address + auto registration_no.
+- Status flow: Open → (Rx finalised) 'Prescription Generated' (stage=completed) → Closed
+  (stage=closed). Auto-close on paid (receipt covers fee) or waived. Manual close endpoint
+  POST /encounters/{id}/close (frontend warns if payment pending).
+- HIGH fix: mark_encounter_completed no longer drags a CLOSED encounter back to 'completed' —
+  only attaches prescription_id when already closed.
+- Detail page [id].tsx: shows Reg No + address, status badges incl Closed, 'Write Prescription'
+  (prescriber + not-closed only), Close button, billing. canWaive/isPrescriber use role OR
+  can_prescribe (matches backend). Encounters list labels: completed='Prescription Generated',
+  added 'closed'='Closed'.
+- Rx form seeds Reg No + patient_address from encounter. Receipt delete now recomputes encounter
+  payment status.
+- Verified: full lifecycle via curl + UI screenshots (intake form has no clinical fields; detail
+  page renders). Testing agent iteration_41 confirmed 9 flows; its HIGH bug now fixed & re-verified.

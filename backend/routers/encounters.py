@@ -92,6 +92,7 @@ class EncounterBody(BaseModel):
     patient_phone: Optional[str] = ""
     patient_age: Optional[str] = ""
     patient_sex: Optional[str] = ""
+    patient_address: Optional[str] = ""
     booking_id: Optional[str] = None
     patient_user_id: Optional[str] = None
     chief_complaint: Optional[str] = ""
@@ -119,6 +120,7 @@ class EncounterPatchBody(BaseModel):
     patient_phone: Optional[str] = None
     patient_age: Optional[str] = None
     patient_sex: Optional[str] = None
+    patient_address: Optional[str] = None
     chief_complaint: Optional[str] = None
     subjective: Optional[str] = None
     objective: Optional[str] = None
@@ -184,6 +186,13 @@ async def create_encounter(request: Request, body: EncounterBody, user=Depends(r
     diagnoses = _clean_diagnoses(body.diagnoses)
     now = datetime.now(timezone.utc)
     fu_str, fu_at = _parse_follow_up(body.follow_up_date)
+    # Auto-allocate a stable registration number for this patient (intake).
+    reg_no = None
+    try:
+        from services.reg_no import allocate_reg_no
+        reg_no = await allocate_reg_no(body.patient_phone, body.patient_name)
+    except Exception:
+        reg_no = None
     # If created from a confirmed booking, capture its slot for the worklist.
     booking_date = None
     booking_time = None
@@ -202,6 +211,8 @@ async def create_encounter(request: Request, body: EncounterBody, user=Depends(r
         "patient_phone": (body.patient_phone or "").strip(),
         "patient_age": (body.patient_age or "").strip(),
         "patient_sex": (body.patient_sex or "").strip(),
+        "patient_address": (body.patient_address or "").strip(),
+        "registration_no": reg_no,
         "booking_id": body.booking_id or None,
         "booking_date": booking_date,
         "booking_time": booking_time,
@@ -813,7 +824,7 @@ async def update_encounter(
         raise HTTPException(404, detail="Encounter not found")
     updates: Dict[str, Any] = {}
     for field in (
-        "patient_name", "patient_phone", "patient_age", "patient_sex",
+        "patient_name", "patient_phone", "patient_age", "patient_sex", "patient_address",
         "chief_complaint", "subjective", "objective", "assessment", "plan",
         "ipss", "investigation_findings",
         "inv_blood", "inv_psa", "inv_usg", "inv_uroflowmetry", "inv_ct", "inv_mri",
@@ -898,9 +909,14 @@ async def recompute_encounter_payment(encounter_id: str) -> str:
     status = "pending"
     if receipts and paid_sum >= (fee if fee > 0 else 0.01) and paid_sum > 0:
         status = "paid"
+    set_fields: Dict[str, Any] = {"payment_status": status, "updated_at": datetime.now(timezone.utc)}
+    # Once the visit is paid, the encounter is fully done → close it.
+    if status == "paid":
+        set_fields["stage"] = "closed"
+        set_fields["closed_at"] = datetime.now(timezone.utc)
     await db.encounters.update_one(
         {"encounter_id": encounter_id},
-        {"$set": {"payment_status": status, "updated_at": datetime.now(timezone.utc)}},
+        {"$set": set_fields},
     )
     return status
 
@@ -911,14 +927,20 @@ async def mark_encounter_completed(prescription_id: str, encounter_id: Optional[
     if not encounter_id:
         return
     try:
+        enc = await db.encounters.find_one({"encounter_id": encounter_id}, {"_id": 0, "stage": 1})
+        now = datetime.now(timezone.utc)
+        set_fields: Dict[str, Any] = {
+            "prescription_id": prescription_id,
+            "completed_at": now,
+            "updated_at": now,
+        }
+        # Don't drag a Closed (paid/waived/manually-closed) encounter back to
+        # 'completed' — just attach the prescription.
+        if (enc or {}).get("stage") != "closed":
+            set_fields["stage"] = "completed"
         await db.encounters.update_one(
             {"encounter_id": encounter_id},
-            {"$set": {
-                "stage": "completed",
-                "prescription_id": prescription_id,
-                "completed_at": datetime.now(timezone.utc),
-                "updated_at": datetime.now(timezone.utc),
-            }},
+            {"$set": set_fields},
         )
     except Exception:
         pass
@@ -961,6 +983,8 @@ async def waive_encounter_fee(encounter_id: str, request: Request, user=Depends(
         {"encounter_id": encounter_id},
         {"$set": {
             "payment_status": "waived",
+            "stage": "closed",
+            "closed_at": now,
             "waived_by": user.get("user_id"),
             "waived_by_name": user.get("name") or user.get("email") or "Doctor",
             "waived_at": now,
@@ -968,6 +992,23 @@ async def waive_encounter_fee(encounter_id: str, request: Request, user=Depends(
         }},
     )
     return {"ok": True, "encounter_id": encounter_id, "payment_status": "waived"}
+
+
+@router.post("/api/encounters/{encounter_id}/close")
+async def close_encounter(encounter_id: str, request: Request, user=Depends(require_staff)):
+    """Manually close an encounter. Allowed even when payment is still
+    pending (the frontend warns first)."""
+    from server import block_if_demo
+    block_if_demo(user)
+    enc = await _scoped_find(request, user, encounter_id, {"_id": 0, "encounter_id": 1})
+    if not enc:
+        raise HTTPException(404, detail="Encounter not found")
+    now = datetime.now(timezone.utc)
+    await db.encounters.update_one(
+        {"encounter_id": encounter_id},
+        {"$set": {"stage": "closed", "closed_at": now, "updated_at": now}},
+    )
+    return {"ok": True, "encounter_id": encounter_id, "stage": "closed"}
 
 
 @router.get("/api/encounters/{encounter_id}/billing")

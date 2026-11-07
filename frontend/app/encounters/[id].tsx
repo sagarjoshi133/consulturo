@@ -27,7 +27,8 @@ const PRESCRIBER_ROLES = ['doctor', 'owner', 'primary_owner', 'partner', 'super_
 const STAGE_META: Record<string, { label: string; color: string; bg: string }> = {
   open: { label: 'Open', color: '#B45309', bg: '#FEF3C7' },
   in_consultation: { label: 'In Consultation', color: '#6D28D9', bg: '#EDE9FE' },
-  completed: { label: 'Completed', color: '#047857', bg: '#D1FAE5' },
+  completed: { label: 'Prescription Generated', color: '#1D4ED8', bg: '#DBEAFE' },
+  closed: { label: 'Closed', color: '#047857', bg: '#D1FAE5' },
 };
 const PAY_META: Record<string, { label: string; color: string; bg: string }> = {
   pending: { label: 'Payment pending', color: '#B45309', bg: '#FEF3C7' },
@@ -47,7 +48,8 @@ function fmtDateTime(v?: string): string {
 export default function EncounterDetailScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const canWaive = PRESCRIBER_ROLES.includes(String((user as any)?.role || ''));
+  const isPrescriber = PRESCRIBER_ROLES.includes(String((user as any)?.role || '')) || !!(user as any)?.can_prescribe;
+  const canWaive = isPrescriber;
   const { id } = useLocalSearchParams<{ id: string }>();
   const [enc, setEnc] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -207,6 +209,38 @@ export default function EncounterDetailScreen() {
     }
   }, [enc, load]);
 
+  const [closing, setClosing] = useState(false);
+  const closeEncounter = useCallback(() => {
+    if (!enc) return;
+    const run = async () => {
+      setClosing(true);
+      try {
+        await api.post(`/encounters/${enc.encounter_id}/close`);
+        invalidateCached('encounters:');
+        invalidateCached('worklist:');
+        haptics.success();
+        await load();
+      } catch (e: any) {
+        const msg = e?.response?.data?.detail || 'Could not close encounter';
+        if (Platform.OS === 'web') window.alert(String(msg)); else Alert.alert('Error', String(msg));
+      } finally {
+        setClosing(false);
+      }
+    };
+    const pending = (enc.payment_status || 'pending') === 'pending';
+    const warn = pending
+      ? 'Payment is still PENDING for this visit. Close the encounter anyway?'
+      : 'Close this encounter?';
+    if (Platform.OS === 'web') {
+      if (window.confirm(warn)) void run();
+    } else {
+      Alert.alert('Close encounter?', warn, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Close', style: pending ? 'destructive' : 'default', onPress: run },
+      ]);
+    }
+  }, [enc, load]);
+
   if (loading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -264,6 +298,8 @@ export default function EncounterDetailScreen() {
             )}
           </Text>
           {!!enc.patient_phone && <Text style={styles.meta}>{enc.patient_phone}</Text>}
+          {!!enc.registration_no && <Text style={styles.meta}>Reg No: {enc.registration_no}</Text>}
+          {!!enc.patient_address && <Text style={styles.meta}>{enc.patient_address}</Text>}
           <Text style={styles.meta}>
             {fmtDateTime(enc.created_at)}{enc.created_by_name ? ` · ${enc.created_by_name}` : ''}
           </Text>
@@ -357,7 +393,7 @@ export default function EncounterDetailScreen() {
             <Text style={[styles.rxBtnText, { color: COLORS.success }]}>Open prescription</Text>
             <Ionicons name="chevron-forward" size={16} color={COLORS.success} />
           </TouchableOpacity>
-        ) : (
+        ) : (isPrescriber && enc.stage !== 'closed') ? (
           <TouchableOpacity
             style={[styles.rxBtn, { backgroundColor: COLORS.primary }]}
             onPress={startConsultation}
@@ -366,10 +402,10 @@ export default function EncounterDetailScreen() {
           >
             {startingConsult ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="medkit" size={18} color="#fff" />}
             <Text style={[styles.rxBtnText, { color: '#fff' }]}>
-              {enc.stage === 'in_consultation' ? 'Resume Consultation' : 'Start Consultation'}
+              {enc.stage === 'in_consultation' ? 'Resume Prescription' : 'Write Prescription'}
             </Text>
           </TouchableOpacity>
-        )}
+        ) : null}
 
         {/* ── Billing ────────────────────────────────────────────── */}
         <View style={styles.billBlock}>
@@ -401,6 +437,18 @@ export default function EncounterDetailScreen() {
             <Text style={styles.waivedNote}>Waived by {enc.waived_by_name}</Text>
           )}
         </View>
+
+        {enc.stage !== 'closed' && (
+          <TouchableOpacity
+            style={styles.closeBtn}
+            onPress={closeEncounter}
+            disabled={closing}
+            testID="encdet-close"
+          >
+            {closing ? <ActivityIndicator size="small" color="#047857" /> : <Ionicons name="lock-closed-outline" size={17} color="#047857" />}
+            <Text style={styles.closeBtnText}>Close encounter</Text>
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity
           style={styles.timelineBtn}
@@ -494,6 +542,12 @@ const styles = StyleSheet.create({
   },
   billWaiveText: { ...FONTS.bodyMedium, color: '#64748B', fontSize: 13.5 },
   waivedNote: { ...FONTS.body, fontSize: 12, color: COLORS.textSecondary, fontStyle: 'italic' },
+  closeBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6,
+    backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0',
+    borderRadius: RADIUS.md, paddingVertical: 13,
+  },
+  closeBtnText: { ...FONTS.bodyMedium, fontSize: 14, color: '#047857' },
   timelineBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6,
     backgroundColor: COLORS.primary + '10', borderWidth: 1, borderColor: COLORS.primary + '2E',

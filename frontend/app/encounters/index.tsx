@@ -22,7 +22,7 @@ import { haptics } from '../../src/haptics';
 
 type Row = {
   kind: 'booking' | 'encounter';
-  stage: 'to_start' | 'open' | 'in_consultation' | 'completed';
+  stage: 'to_start' | 'open' | 'in_consultation' | 'completed' | 'closed';
   encounter_id?: string | null;
   booking_id?: string | null;
   patient_name: string;
@@ -45,14 +45,15 @@ const STAGES: { key: string; label: string }[] = [
   { key: 'to_start', label: 'To Start' },
   { key: 'open', label: 'Open' },
   { key: 'in_consultation', label: 'In Consult' },
-  { key: 'completed', label: 'Completed' },
+  { key: 'completed', label: 'Rx Done' },
 ];
 
 const STAGE_META: Record<string, { label: string; color: string; bg: string; icon: any }> = {
   to_start: { label: 'To Start', color: '#1D4ED8', bg: '#DBEAFE', icon: 'play-circle-outline' },
   open: { label: 'Open', color: '#B45309', bg: '#FEF3C7', icon: 'create-outline' },
   in_consultation: { label: 'In Consultation', color: '#6D28D9', bg: '#EDE9FE', icon: 'medkit-outline' },
-  completed: { label: 'Completed', color: '#047857', bg: '#D1FAE5', icon: 'checkmark-done' },
+  completed: { label: 'Prescription Generated', color: '#1D4ED8', bg: '#DBEAFE', icon: 'document-text-outline' },
+  closed: { label: 'Closed', color: '#047857', bg: '#D1FAE5', icon: 'checkmark-done' },
 };
 
 const PAY_META: Record<string, { label: string; color: string; bg: string; icon: any }> = {

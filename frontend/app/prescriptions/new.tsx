@@ -432,6 +432,8 @@ export default function NewPrescription() {
         if (data.patient_phone) setPhone(data.patient_phone);
         if (data.patient_age) setAge(data.patient_age);
         if (data.patient_sex) setGender(data.patient_sex as any);
+        if (data.patient_address) setAddress(data.patient_address);
+        if (data.registration_no) { setRegNo(data.registration_no); setRegNoAuto(false); }
         if (data.chief_complaint) setComplaints(data.chief_complaint);
         // Carry the reception intake forward so the doctor sees it.
         if (data.ipss) setIpss(data.ipss);
