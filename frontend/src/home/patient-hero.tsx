@@ -61,6 +61,11 @@ export default function PatientHero({ scrollY }: { scrollY?: SharedValue<number>
   // Language / Inbox / Notifications / Profile, so hide this in-hero
   // cluster there to avoid a duplicated set of buttons.
   const isWebDesktop = useResponsive().isWebDesktop;
+  // "New Encounter" quick entry on the home hero — clinic staff/doctors
+  // only (never patients). Fills the empty right side on desktop; shows
+  // as a compact pill under the status row on mobile.
+  const isClinic = !!user?.role && user.role !== 'patient';
+  const goNewEncounter = () => router.push('/encounters/new' as any);
   const themeColors = useThemeColors();
 
   // Web-only hero parallax — doctor photo drifts up at 0.4× scroll
@@ -227,7 +232,29 @@ export default function PatientHero({ scrollY }: { scrollY?: SharedValue<number>
                   </Text>
                 </View>
               </View>
+              {!isWebDesktop && isClinic && (
+                <TouchableOpacity
+                  onPress={goNewEncounter}
+                  style={styles.newEncPill}
+                  testID="hero-new-encounter"
+                  accessibilityLabel="New Encounter"
+                >
+                  <Ionicons name="add-circle" size={16} color={COLORS.primary} />
+                  <Text style={styles.newEncPillText}>New Encounter</Text>
+                </TouchableOpacity>
+              )}
             </View>
+            {isWebDesktop && isClinic && (
+              <TouchableOpacity
+                onPress={goNewEncounter}
+                style={styles.newEncBtn}
+                testID="hero-new-encounter"
+                accessibilityLabel="New Encounter"
+              >
+                <Ionicons name="add-circle" size={20} color={COLORS.primary} />
+                <Text style={styles.newEncBtnText}>New Encounter</Text>
+              </TouchableOpacity>
+            )}
             {!isWebDesktop && (
             <View style={styles.heroActions}>
               <TouchableOpacity
@@ -363,6 +390,39 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   heroActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  newEncBtn: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#fff',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  newEncBtnText: { ...FONTS.bodyMedium, color: COLORS.primary, fontSize: 14.5 },
+  newEncPill: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  newEncPillText: { ...FONTS.bodyMedium, color: COLORS.primary, fontSize: 12.5 },
   greeting: {
     ...FONTS.body,
     color: '#E0F7FA',

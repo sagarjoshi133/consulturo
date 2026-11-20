@@ -1180,3 +1180,9 @@ FIX: (1) stamp fee_amount = clinic consultation fee at encounter CREATE (so it's
 (billed_sum), decoupled from the stamped fee; falls back to fee then 0.01. Partial payments still
 stay pending. Verified: full payment (300/300) with stamped fee 500 -> paid+closed; partial -> pending.
 NOTE: backend change — user must redeploy for production.
+
+## New Encounter button on home hero (2026-06)
+- src/home/patient-hero.tsx (shared hero for owner & staff homes): added a "New Encounter" button
+  → /encounters/new, gated to clinic roles (user.role !== 'patient'). Desktop: prominent white pill
+  filling the empty right side of the hero (where the mobile icon cluster is hidden). Mobile: compact
+  pill under the clinic date/status row (right side holds lang/inbox/bell/profile). Verified both.
