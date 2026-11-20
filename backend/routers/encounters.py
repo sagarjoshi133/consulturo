@@ -240,7 +240,7 @@ async def create_encounter(request: Request, body: EncounterBody, user=Depends(r
         "stage": "open",
         # Billing: pending → paid (receipt covers fee) | waived (doctor).
         "payment_status": "pending",
-        "fee_amount": None,
+        "fee_amount": await _clinic_consultation_fee(clinic_id),
         "created_by": user.get("user_id"),
         "created_by_name": user.get("name") or user.get("email") or "",
         "created_at": now,
@@ -905,9 +905,15 @@ async def recompute_encounter_payment(encounter_id: str) -> str:
         {"encounter_id": encounter_id}, {"_id": 0, "paid": 1, "total": 1}
     ).to_list(length=100)
     paid_sum = sum(float(r.get("paid") or 0) for r in receipts)
+    billed_sum = sum(float(r.get("total") or 0) for r in receipts)
     fee = float(enc.get("fee_amount") or 0)
+    # "Paid" once money is collected AND it settles what was actually billed on
+    # the receipts (decoupled from the stamped consultation fee, which may
+    # differ from what reception charged). Falls back to the fee when no
+    # receipt total is present.
+    threshold = billed_sum if billed_sum > 0 else (fee if fee > 0 else 0.01)
     status = "pending"
-    if receipts and paid_sum >= (fee if fee > 0 else 0.01) and paid_sum > 0:
+    if receipts and paid_sum > 0 and paid_sum + 0.01 >= threshold:
         status = "paid"
     set_fields: Dict[str, Any] = {"payment_status": status, "updated_at": datetime.now(timezone.utc)}
     # Once the visit is paid, the encounter is fully done → close it.

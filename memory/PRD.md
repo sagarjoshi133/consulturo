@@ -1170,3 +1170,13 @@ Plus the frontend setWins functional-updater fix (Apply-to-all/presets now affec
   payment status.
 - Verified: full lifecycle via curl + UI screenshots (intake form has no clinical fields; detail
   page renders). Testing agent iteration_41 confirmed 9 flows; its HIGH bug now fixed & re-verified.
+
+## Fix: encounter payment stays pending after recording payment (2026-06)
+ROOT CAUSE: recompute_encounter_payment flipped to 'paid' only when paid_sum >= the encounter's
+STAMPED consultation fee (fee_amount). If reception billed/collected a different amount, or the
+encounter had no fee stamped (receipt total 0), it stayed 'pending'.
+FIX: (1) stamp fee_amount = clinic consultation fee at encounter CREATE (so it's never missing).
+(2) recompute now marks 'paid' when paid_sum settles the linked receipts' OWN billed total
+(billed_sum), decoupled from the stamped fee; falls back to fee then 0.01. Partial payments still
+stay pending. Verified: full payment (300/300) with stamped fee 500 -> paid+closed; partial -> pending.
+NOTE: backend change — user must redeploy for production.
