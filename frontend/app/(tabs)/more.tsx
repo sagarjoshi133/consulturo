@@ -36,6 +36,7 @@ import { useTier } from '../../src/tier';
 import * as Clipboard from 'expo-clipboard';
 import { useScreenBg } from '../../src/dark-mode';
 import DeletionBanner from '../../src/deletion-banner';
+import { useNavPins } from '../../src/nav-pins';
 
 const WHATSAPP = '+918155075669';
 const STAFF_ROLES = ['super_owner', 'primary_owner', 'owner', 'partner', 'doctor', 'assistant', 'reception', 'nursing'];
@@ -79,6 +80,7 @@ export default function More() {
   // that was the "ghost notification count" bug. Sourcing both counts
   // from the shared hook keeps every badge in sync.
   const { unread, personalUnread } = useNotifications();
+  const { pins, isPinned, toggle: togglePin } = useNavPins();
   const { isWebDesktop } = useResponsive();
 
   // ── Collapsible sections ──────────────────────────────────────────
@@ -87,9 +89,12 @@ export default function More() {
   // in AsyncStorage so the user's preference survives app restarts.
   // The default-set carries BOTH English and current-locale section
   // titles so language switches don't reset the user's choice.
-  const SECTIONS_KEY = 'consulturo_more_sections_collapsed_v1';
+  const SECTIONS_KEY = 'consulturo_more_sections_collapsed_v2';
   const DEFAULT_COLLAPSED = new Set<string>([
-    'Administration', 'Explore', 'App', 'About',
+    'Dashboard', 'Practice', 'My Health', 'Administration', 'Explore', 'App', 'About',
+    t('more.sectionDashboard')       || 'Dashboard',
+    t('more.sectionPractice')        || 'Practice',
+    t('more.sectionMyHealth')        || 'My Health',
     t('more.sectionAdministration') || 'Administration',
     t('more.sectionExplore')        || 'Explore',
     t('more.sectionApp')            || 'App',
@@ -317,26 +322,26 @@ export default function More() {
       // owner approval.
       const practiceItems: MenuItem[] = [
         {
-          icon: 'medkit',
-          label: t('more.consults') || 'Consults',
-          sub: t('more.consultsSub') || 'Today & upcoming · start / resume Rx',
-          route: '/dashboard?tab=consultations' as any,
-          testID: 'more-consults',
+          icon: 'clipboard',
+          label: t('more.encounters') || 'Encounters',
+          sub: 'Appointments · consultation · billing',
+          route: '/encounters' as any,
+          testID: 'more-encounters',
           color: P_CLINICAL,
         },
         {
-          icon: 'clipboard',
-          label: t('more.encounters') || 'Encounters',
-          sub: t('more.encountersSub') || 'Clinical notes · AI dictation · diagnoses',
-          route: '/encounters' as any,
-          testID: 'more-encounters',
+          icon: 'calendar',
+          label: 'Bookings',
+          sub: 'Requests, confirmations & schedule',
+          route: '/bookings' as any,
+          testID: 'more-bookings-staff',
           color: P_CLINICAL,
         },
         {
           icon: 'document-text',
           label: t('more.prescriptions') || 'Prescriptions',
           sub: t('more.prescriptionsSub') || 'Compose & history',
-          route: '/dashboard?tab=prescriptions' as any,
+          route: '/prescriptions' as any,
           testID: 'more-prescriptions',
           color: P_CLINICAL,
         },
@@ -496,7 +501,7 @@ export default function More() {
         icon: 'analytics',
         label: t('more.analytics') || 'Analytics',
         sub: t('more.analyticsSub') || 'KPIs & trends',
-        route: '/dashboard?tab=analytics' as any,
+        route: '/analytics' as any,
         testID: 'more-analytics',
         color: C_CLINICAL,
       });
@@ -888,6 +893,39 @@ export default function More() {
             starts collapsed. State persisted in AsyncStorage so the
             user's preference survives app restarts. */}
         <DeletionBanner />
+        {(() => {
+          const allItems = sections.flatMap((s) => s.items);
+          const pinnedItems = pins
+            .map((r) => allItems.find((it) => it.route === r))
+            .filter(Boolean) as MenuItem[];
+          if (pinnedItems.length === 0) return null;
+          return (
+            <View style={{ marginTop: 18 }}>
+              <View style={styles.sectionHead}>
+                <Text style={styles.sectionLabel}>PINNED</Text>
+                <Ionicons name="star" size={13} color="#F59E0B" />
+              </View>
+              <View style={styles.sectionCardGrid}>
+                <MenuGrid
+                  columns={4}
+                  tiles={pinnedItems.map((it): GridTile => ({
+                    icon: it.icon,
+                    iconLib: it.iconLib,
+                    color: it.color,
+                    label: it.label,
+                    pill: it.pill,
+                    route: it.route,
+                    action: it.action,
+                    testID: `pinned-${it.testID}`,
+                  }))}
+                  onTap={(tile) => (tile.action ? tile.action() : tile.route ? router.push(tile.route as any) : null)}
+                  pinnedRoutes={pins}
+                  onTogglePin={togglePin}
+                />
+              </View>
+            </View>
+          );
+        })()}
         {sections.map((sec) => {
           const isCollapsed = collapsedSections.has(sec.title);
           return (
@@ -921,6 +959,8 @@ export default function More() {
                         testID: it.testID,
                       }))}
                       onTap={(tile) => (tile.action ? tile.action() : tile.route ? router.push(tile.route as any) : null)}
+                      pinnedRoutes={pins}
+                      onTogglePin={togglePin}
                     />
                   ) : (
                     sec.items.map((it, i) => (
@@ -946,6 +986,16 @@ export default function More() {
                         <View style={[styles.pill, it.pillColor && { backgroundColor: it.pillColor + '18' }]}>
                           <Text style={[styles.pillText, it.pillColor && { color: it.pillColor }]}>{it.pill}</Text>
                         </View>
+                      ) : null}
+                      {it.route ? (
+                        <TouchableOpacity
+                          onPress={() => togglePin(it.route!)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          style={{ paddingHorizontal: 4 }}
+                          testID={`pin-row-${it.testID}`}
+                        >
+                          <Ionicons name={isPinned(it.route) ? 'star' : 'star-outline'} size={16} color={isPinned(it.route) ? '#F59E0B' : COLORS.textDisabled} />
+                        </TouchableOpacity>
                       ) : null}
                       <Ionicons name="chevron-forward" size={16} color={COLORS.textDisabled} />
                     </TouchableOpacity>

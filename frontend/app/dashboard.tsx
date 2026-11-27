@@ -27,7 +27,7 @@ import { useAuth } from '../src/auth';
 import { COLORS, FONTS, RADIUS, DOCTOR_PHOTO_URL } from '../src/theme';
 import { PrimaryButton, SecondaryButton } from '../src/components';
 import { SurgeriesPanel } from '../src/surgery-panel-lazy';
-import { AvailabilityPanel, TeamPanelV2, BroadcastsPanel, AdminOverviewPanel, ReferrersPanel, ConsultationsPanel } from '../src/admin-panels-lazy';
+import { AvailabilityPanel, TeamPanelV2, BroadcastsPanel, AdminOverviewPanel, ReferrersPanel } from '../src/admin-panels-lazy';
 import BrandingSettingsPanel from '../src/branding-settings-panel';
 import { AnalyticsPanel } from '../src/analytics-panel-lazy';
 import PatientReferralsPanel from '../src/patient-referrals-panel';
@@ -97,7 +97,7 @@ import { styles } from "../src/dashboard/dashboard-styles";
 // is reached from the More tab / web sidebar, which deep-link back here
 // via ?tab=… and still render on demand. Module-scoped so its identity
 // is stable across renders (safe as a hook dependency).
-const PRIMARY_TAB_IDS = ['today', 'bookings', 'consultations', 'prescriptions', 'availability', 'analytics'];
+const PRIMARY_TAB_IDS = ['today', 'bookings', 'prescriptions', 'availability', 'analytics'];
 
 export default function Dashboard() {
   // Wraps the (massive) DashboardImpl component below in a local error
@@ -161,13 +161,13 @@ function DashboardImpl() {
   // Initial tab from URL search params (`?tab=analytics` etc.) so More
   // tab routes like `/dashboard?tab=team` open the right panel.
   const params = useLocalSearchParams<{ tab?: string }>();
-  type TabStateType = 'today' | 'consultations' | 'bookings' | 'analytics' | 'prescriptions' | 'surgeries' | 'ipd' | 'referrers' | 'patient_referrals' | 'availability' | 'team' | 'blog' | 'broadcasts' | 'homepage' | 'backups' | 'push';
+  type TabStateType = 'today' | 'bookings' | 'analytics' | 'prescriptions' | 'surgeries' | 'ipd' | 'referrers' | 'patient_referrals' | 'availability' | 'team' | 'blog' | 'broadcasts' | 'homepage' | 'backups' | 'push';
   // Jun-16: `backups` and `push` were missing from this list so the
   // sidebar shortcut "/dashboard?tab=backups" silently fell back to
   // the default 'today' tab — looked like the Backups page was
   // broken when it was actually the param-validator dropping the
   // tab name. Keep this list in sync with the `tabs` array below.
-  const TAB_VALUES: TabStateType[] = ['today', 'consultations', 'bookings', 'analytics', 'prescriptions', 'surgeries', 'ipd', 'referrers', 'patient_referrals', 'availability', 'team', 'blog', 'broadcasts', 'homepage', 'backups', 'push'];
+  const TAB_VALUES: TabStateType[] = ['today', 'bookings', 'analytics', 'prescriptions', 'surgeries', 'ipd', 'referrers', 'patient_referrals', 'availability', 'team', 'blog', 'broadcasts', 'homepage', 'backups', 'push'];
   const initialTab: TabStateType = (() => {
     const v = String(params?.tab || '').toLowerCase();
     return (TAB_VALUES as string[]).includes(v) ? (v as TabStateType) : 'today';
@@ -314,7 +314,6 @@ function DashboardImpl() {
       const all: { id: string; label: string; icon: any; badge?: number; canSee: boolean }[] = [
         { id: 'today', label: 'Today', icon: 'home', canSee: true },
         { id: 'bookings', label: 'Bookings', icon: 'calendar', badge: pendingCount, canSee: true },
-        { id: 'consultations', label: 'Consults', icon: 'medkit', canSee: true },
         { id: 'prescriptions', label: 'Rx', icon: 'document-text', canSee: canPrescribe || allowTab('rx') },
         // 'availability' tab removed from dashboard — now lives under
         // Administration → Branding & Settings → Availability (2026-06),
@@ -659,7 +658,6 @@ function DashboardImpl() {
               onMessagePatient={(r) => { setMsgRecipient(r); setMsgOpen(true); }}
             />
           ));
-          if (id === 'consultations') return wrap('Consultations', <ConsultationsPanel onMessagePatient={(r) => { setMsgRecipient(r); setMsgOpen(true); }} />);
           if (id === 'bookings') return wrap('Bookings', <BookingsPanel onMessagePatient={(r) => { setMsgRecipient(r); setMsgOpen(true); }} />);
           if (id === 'analytics') return wrap('Analytics', <AnalyticsPanel />);
           if (id === 'prescriptions') return wrap('Prescriptions', <PrescriptionsPanel />);

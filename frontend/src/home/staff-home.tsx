@@ -87,7 +87,7 @@ export default function StaffHome({
         });
         const filtered = arr
           .filter((x) => (x.booking_date || '').startsWith(today))
-          .filter((x) => x.status !== 'cancelled' && x.status !== 'rejected')
+          .filter((x) => x.status !== 'cancelled' && x.status !== 'rejected' && x.status !== 'completed')
           .sort((x, y) => (x.booking_time || x.start_time || x.slot || '').localeCompare(y.booking_time || y.start_time || y.slot || ''))
           .slice(0, 3);
         setTodayList(filtered);
@@ -142,17 +142,17 @@ export default function StaffHome({
             },
             {
               key: 'st-qa-consult',
-              label: 'Consult',
-              icon: 'medkit',
+              label: 'Appointments',
+              icon: 'clipboard',
               color: '#16A34A',
-              onPress: () => router.push('/dashboard?tab=consultations' as any),
+              onPress: () => router.push('/encounters' as any),
             },
             {
               key: 'st-qa-rx',
               label: 'New Rx',
               icon: 'document-text',
               color: '#0EA5E9',
-              onPress: () => router.push('/dashboard?tab=prescriptions' as any),
+              onPress: () => router.push('/prescriptions/new' as any),
             },
             {
               key: 'st-qa-schedule',
@@ -190,7 +190,7 @@ export default function StaffHome({
             value={todayCount}
             icon="calendar"
             color="#0E7C8B"
-            onPress={() => router.push('/dashboard?tab=bookings' as any)}
+            onPress={() => router.push('/bookings' as any)}
             loading={!stats}
             testID="staff-kpi-today"
           />
@@ -200,7 +200,7 @@ export default function StaffHome({
             value={pendingCount}
             icon="hourglass"
             color="#F59E0B"
-            onPress={() => router.push('/dashboard?tab=consultations' as any)}
+            onPress={() => router.push('/encounters' as any)}
             loading={!stats}
             testID="staff-kpi-pending"
           />
@@ -221,7 +221,7 @@ export default function StaffHome({
             label="New Rx"
             icon="document-text"
             color="#0EA5E9"
-            onPress={() => router.push('/dashboard?tab=prescriptions' as any)}
+            onPress={() => router.push('/prescriptions/new' as any)}
             testID="staff-act-rx"
           />
           <ActionTile
@@ -232,10 +232,10 @@ export default function StaffHome({
             testID="staff-act-note"
           />
           <ActionTile
-            label="My Consults"
-            icon="medkit"
+            label="Appointments"
+            icon="clipboard"
             color="#16A34A"
-            onPress={() => router.push('/dashboard?tab=consultations' as any)}
+            onPress={() => router.push('/encounters' as any)}
             testID="staff-act-consult"
           />
         </View>
@@ -244,7 +244,7 @@ export default function StaffHome({
         <SectionHeader
           title="Today's appointments"
           rightLabel="See all"
-          onRightPress={() => router.push('/dashboard?tab=bookings' as any)}
+          onRightPress={() => router.push('/encounters' as any)}
         />
         <Card style={{ padding: 0 }}>
           {todayList.length === 0 ? (
@@ -257,7 +257,7 @@ export default function StaffHome({
               <TouchableOpacity
                 key={b.id || idx}
                 style={[styles.bookingRow, idx > 0 && styles.rowDivider]}
-                onPress={() => router.push('/dashboard?tab=bookings' as any)}
+                onPress={() => router.push('/encounters' as any)}
                 activeOpacity={0.85}
               >
                 <View style={styles.timeBubble}>

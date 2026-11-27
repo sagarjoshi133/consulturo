@@ -152,7 +152,7 @@ export default function StaffBookingsScreen() {
           <View style={{ flex: 1 }} />
           <TouchableOpacity
             style={styles.fullBtn}
-            onPress={() => router.push('/dashboard?tab=bookings' as any)}
+            onPress={() => router.push('/bookings' as any)}
             activeOpacity={0.85}
             testID="staff-bookings-open-full"
           >
@@ -273,7 +273,7 @@ export default function StaffBookingsScreen() {
         {!loading && visible.length > 12 && (
           <TouchableOpacity
             style={styles.viewAllBtn}
-            onPress={() => router.push('/dashboard?tab=bookings' as any)}
+            onPress={() => router.push('/bookings' as any)}
             activeOpacity={0.85}
           >
             <Text style={styles.viewAllText}>View all {visible.length} bookings</Text>

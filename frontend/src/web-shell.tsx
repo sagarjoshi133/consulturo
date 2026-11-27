@@ -33,6 +33,7 @@ import { parseBackendDate, formatISTDate } from './date';
 import { useTenant } from './tenant-context';
 import { useTier } from './tier';
 import * as Clipboard from 'expo-clipboard';
+import { useNavPins } from './nav-pins';
 
 const STAFF_ROLES = new Set(['super_owner', 'primary_owner', 'owner', 'partner', 'doctor', 'assistant', 'reception', 'nursing']);
 
@@ -84,8 +85,8 @@ function useSidebarCollapsed(): [boolean, () => void] {
 // We seed BOTH English and currently-translated section labels so a
 // language switch doesn't accidentally re-expand sections the user
 // previously collapsed.
-const SECTION_COLLAPSED_KEY = 'consulturo_sidebar_sections_collapsed_v1';
-const DEFAULT_COLLAPSED_SECTIONS_BASE = ['Administration', 'Explore', 'App', 'About', 'प्रशासन', 'खोजें', 'ऐप', 'परिचय', 'વ્યવસ્થાપન', 'જુઓ', 'ઍપ', 'વિશે'];
+const SECTION_COLLAPSED_KEY = 'consulturo_sidebar_sections_collapsed_v2';
+const DEFAULT_COLLAPSED_SECTIONS_BASE = ['Dashboard', 'Practice', 'My Health', 'Administration', 'Explore', 'App', 'About', 'डैशबोर्ड', 'अभ्यास', 'मेरा स्वास्थ्य', 'प्रशासन', 'खोजें', 'ऐप', 'परिचय', 'ડૅશબોર્ડ', 'પ્રૅક્ટિસ', 'મારું આરોગ્ય', 'વ્યવસ્થાપન', 'જુઓ', 'ઍપ', 'વિશે'];
 function useCollapsedSections(): [Set<string>, (sec: string) => void] {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') {
@@ -168,6 +169,7 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const [collapsedSections, toggleSection] = useCollapsedSections();
+  const { isPinned, toggle: togglePin } = useNavPins();
   // Notification dropdown popover (desktop). Click bell → toggle.
   // Auto-closes on outside-click via a transparent overlay layer.
   const [bellOpen, setBellOpen] = React.useState(false);
@@ -297,9 +299,9 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
   // Main section above (line ~245), so we DON'T add it again in
   // Practice (would duplicate per user "without any duplications").
   if (isStaff && !isSuperOwner) {
-    items.push({ label: t('more.consults')      || 'Consults',       icon: 'medkit',         route: '/dashboard?tab=consultations', staffOnly: true, section: SEC_PRAC });
-    items.push({ label: t('more.encounters')    || 'Encounters',     icon: 'clipboard',      route: '/encounters', staffOnly: true });
-    items.push({ label: t('more.prescriptions') || 'Prescriptions',  icon: 'document-text',  route: '/dashboard?tab=prescriptions', staffOnly: true });
+    items.push({ label: t('more.encounters')    || 'Encounters',     icon: 'clipboard',      route: '/encounters', staffOnly: true, section: SEC_PRAC });
+    items.push({ label: 'Bookings',                                   icon: 'calendar',       route: '/bookings', staffOnly: true });
+    items.push({ label: t('more.prescriptions') || 'Prescriptions',  icon: 'document-text',  route: '/prescriptions', staffOnly: true });
     items.push({ label: 'Consents',                                   icon: 'document-text-outline', route: '/consents', staffOnly: true });
     items.push({ label: 'OT Schedule',                                icon: 'calendar-number', route: '/ot-calendar', staffOnly: true });
     items.push({ label: t('more.surgeries')     || 'Surgeries',      icon: 'medical-outline', route: '/dashboard?tab=surgeries', staffOnly: true });
@@ -342,7 +344,7 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
     }
     // 2. Analytics
     if (canAnalytics) {
-      items.push({ label: t('more.analytics') || 'Analytics', icon: 'analytics', route: '/dashboard?tab=analytics', staffOnly: true });
+      items.push({ label: t('more.analytics') || 'Analytics', icon: 'analytics', route: '/analytics', staffOnly: true });
     }
     // 3. Billing & Receipts
     if (canBilling) {
@@ -548,6 +550,37 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
           contentContainerStyle={{ paddingVertical: 8 }}
           showsVerticalScrollIndicator={false}
         >
+          {!collapsed && (() => {
+            const pinnedItems = items.filter((it) => it.route && !it.route.startsWith('#') && isPinned(it.route));
+            if (pinnedItems.length === 0) return null;
+            return (
+              <View style={{ marginBottom: 4 }}>
+                <View style={styles.navSectionRow}>
+                  <Text style={styles.navSection}>PINNED</Text>
+                  <Ionicons name="star" size={11} color="#F8B74D" />
+                </View>
+                {pinnedItems.map((it, i) => {
+                  const active = isActive(it.route);
+                  return (
+                    <View key={`pin-${it.route}-${i}`} style={[styles.navItem, active && styles.navItemActive]}>
+                      <TouchableOpacity
+                        onPress={() => (it.onPress ? it.onPress() : router.push(it.route as any))}
+                        style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
+                        activeOpacity={0.78}
+                        testID={`web-pinned-${it.label.toLowerCase().replace(/\s+/g, '-')}`}
+                      >
+                        <Ionicons name={it.icon} size={18} color={active ? '#fff' : 'rgba(255,255,255,0.86)'} />
+                        <Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>{it.label}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => togglePin(it.route)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} testID={`web-unpin-${it.label.toLowerCase().replace(/\s+/g, '-')}`}>
+                        <Ionicons name="star" size={14} color="#F8B74D" />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </View>
+            );
+          })()}
           {(() => {
             // Walk the items and track the "current" section. When a
             // section is in the collapsed-set, hide all of its items.
@@ -619,6 +652,20 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
                         >
                           <Text style={styles.navBadgeText}>{it.badge > 9 ? '9+' : String(it.badge)}</Text>
                         </View>
+                      ) : null}
+                      {!collapsed && it.route && !it.route.startsWith('#') ? (
+                        <TouchableOpacity
+                          onPress={() => togglePin(it.route)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          style={{ marginLeft: 'auto', paddingLeft: 6 }}
+                          testID={`web-pin-${it.label.toLowerCase().replace(/\s+/g, '-')}`}
+                        >
+                          <Ionicons
+                            name={isPinned(it.route) ? 'star' : 'star-outline'}
+                            size={14}
+                            color={isPinned(it.route) ? '#F8B74D' : 'rgba(255,255,255,0.4)'}
+                          />
+                        </TouchableOpacity>
                       ) : null}
                     </TouchableOpacity>
                   )}

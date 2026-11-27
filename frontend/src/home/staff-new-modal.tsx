@@ -4,7 +4,7 @@
  *
  * Offers the four most-used "create" flows on a clinic day:
  *   • New Booking      → /(tabs)/book
- *   • New Prescription → /dashboard?tab=prescriptions
+ *   • New Prescription → /prescriptions
  *   • New Note         → /notes
  *   • New Surgery log  → /dashboard?tab=surgeries
  *
@@ -53,7 +53,7 @@ const ACTIONS: Action[] = [
     sub: 'Compose & print Rx',
     icon: 'document-text',
     color: '#0EA5E9',
-    route: '/dashboard?tab=prescriptions',
+    route: '/prescriptions',
     testID: 'new-action-rx',
   },
   {

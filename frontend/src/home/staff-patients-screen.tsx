@@ -5,7 +5,7 @@
  * Provides:
  *   • Phone-number search (uses /api/patients/lookup)
  *   • Quick result card with reg-no, name, last visit
- *   • Tap-through to /dashboard?tab=consultations for full history
+ *   • Tap-through to /encounters for full history
  *
  * The full patient directory + grouped consultation history already
  * lives inside the dashboard ConsultationsPanel; this tab is a fast
@@ -184,7 +184,7 @@ export default function StaffPatientsScreen() {
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.actionPill}
-                      onPress={() => router.push('/dashboard?tab=consultations' as any)}
+                      onPress={() => router.push('/encounters' as any)}
                       activeOpacity={0.85}
                     >
                       <Ionicons name="medkit" size={14} color={COLORS.primary} />
@@ -192,7 +192,7 @@ export default function StaffPatientsScreen() {
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.actionPill}
-                      onPress={() => router.push('/dashboard?tab=prescriptions' as any)}
+                      onPress={() => router.push('/prescriptions' as any)}
                       activeOpacity={0.85}
                     >
                       <Ionicons name="document-text" size={14} color={COLORS.primary} />
@@ -226,7 +226,7 @@ export default function StaffPatientsScreen() {
               <SectionHeader
                 title="Recent visits"
                 rightLabel="Full history"
-                onRightPress={() => router.push('/dashboard?tab=consultations' as any)}
+                onRightPress={() => router.push('/encounters' as any)}
               />
               <Card style={{ padding: 0 }}>
                 {history.map((h, idx) => (
@@ -258,7 +258,7 @@ export default function StaffPatientsScreen() {
                 </Text>
                 <TouchableOpacity
                   style={[styles.actionPill, { marginTop: 12 }]}
-                  onPress={() => router.push('/dashboard?tab=consultations' as any)}
+                  onPress={() => router.push('/encounters' as any)}
                 >
                   <Ionicons name="list" size={14} color={COLORS.primary} />
                   <Text style={styles.actionPillText}>Open Consultations</Text>

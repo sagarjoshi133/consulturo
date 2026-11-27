@@ -1186,3 +1186,21 @@ NOTE: backend change — user must redeploy for production.
   → /encounters/new, gated to clinic roles (user.role !== 'patient'). Desktop: prominent white pill
   filling the empty right side of the hero (where the mobile icon cluster is hidden). Mobile: compact
   pill under the clinic date/status row (right side holds lang/inbox/bell/profile). Verified both.
+
+## Unified appointment workflow + lighter app + menu declutter (2026-11)
+- ONE pathway: Encounters worklist is the single Booking→Encounter→Consultation→Rx→Billing flow.
+  Removed the duplicate dashboard "Consults" tab (ConsultationsPanel) + all menu/home links to it.
+- Booking auto-completes: _complete_linked_booking() in routers/encounters.py marks the source booking
+  'completed' when the encounter is closed / waived / paid (recompute) / Rx finalised / link-rx. So the
+  appointment drops off upcoming lists and the patient's My Bookings shows Completed.
+- Home: "Clinic today" → live "Today" view; KPIs/quick actions repointed to independent pages.
+  Fixed idle counts: profile.py quick-stats now includes primary_owner/super_owner as staff, is
+  clinic-scoped, excludes cancelled/rejected/completed from Today, Pending = requested. owner-home KPIs
+  read analytics.totals.prescriptions/patients.
+- Independent pages: app/analytics.tsx (AnalyticsPanel), app/bookings/index.tsx (BookingsPanel).
+  Repointed /dashboard?tab=bookings|prescriptions|analytics|consultations across app to /bookings,
+  /prescriptions, /analytics, /encounters.
+- Menu declutter: src/nav-pins.ts (AsyncStorage-persisted pins). web-shell.tsx + (tabs)/more.tsx show a
+  PINNED group (default: Encounters, Bookings, Prescriptions, Billing) with star toggles; non-essential
+  sections (Dashboard, Practice, Administration, Explore, App, About) collapsed by default. menu-grid.tsx
+  gained optional pin-star support.

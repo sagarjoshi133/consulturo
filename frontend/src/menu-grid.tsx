@@ -42,13 +42,18 @@ type Props = {
   /** 4 cols on both phones and web/tablet (matches mobile-web parity). */
   columns?: number;
   onTap: (tile: GridTile) => void;
+  /** When provided, each tile with a route shows a star to pin/unpin. */
+  pinnedRoutes?: string[];
+  onTogglePin?: (route: string) => void;
 };
 
-export default function MenuGrid({ tiles, columns = 4, onTap }: Props) {
+export default function MenuGrid({ tiles, columns = 4, onTap, pinnedRoutes, onTogglePin }: Props) {
+  const canPin = !!onTogglePin && Array.isArray(pinnedRoutes);
   return (
     <View style={styles.grid}>
       {tiles.map((tile, i) => {
         const accent = tile.color || COLORS.primary;
+        const pinned = canPin && !!tile.route && pinnedRoutes!.includes(tile.route);
         return (
           <TouchableOpacity
             key={tile.testID || `grid-${i}`}
@@ -67,6 +72,16 @@ export default function MenuGrid({ tiles, columns = 4, onTap }: Props) {
                 <View style={[styles.pill, { backgroundColor: accent }]}>
                   <Text style={styles.pillText}>{tile.pill}</Text>
                 </View>
+              ) : null}
+              {canPin && !!tile.route ? (
+                <TouchableOpacity
+                  onPress={() => onTogglePin!(tile.route!)}
+                  style={styles.pinBtn}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  testID={`pin-${tile.testID || i}`}
+                >
+                  <Ionicons name={pinned ? 'star' : 'star-outline'} size={13} color={pinned ? '#F59E0B' : COLORS.textDisabled} />
+                </TouchableOpacity>
               ) : null}
             </View>
             <Text style={styles.label} numberOfLines={2}>{tile.label}</Text>
@@ -113,4 +128,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   pillText: { ...FONTS.label, color: '#fff', fontSize: 9 },
+  pinBtn: {
+    position: 'absolute',
+    top: -8, left: -8,
+    width: 20, height: 20, borderRadius: 10,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1, borderColor: COLORS.border,
+    alignItems: 'center', justifyContent: 'center',
+  },
 });

@@ -156,7 +156,7 @@ export default function PermissionManager() {
       summary: counts.pending_bookings > 0
         ? `${counts.pending_bookings} pending approval${counts.pending_bookings === 1 ? '' : 's'}`
         : 'No pending requests',
-      onPress: () => router.push('/dashboard?tab=bookings' as any),
+      onPress: () => router.push('/bookings' as any),
     },
     {
       key: 'broadcasts',

@@ -431,7 +431,7 @@ export default function PatientDetail() {
           data.bookings.slice(0, 10).map((b) => (
             <TouchableOpacity
               key={b.id}
-              onPress={() => router.push('/dashboard?tab=bookings' as any)}
+              onPress={() => router.push('/bookings' as any)}
               activeOpacity={0.85}
               style={styles.histRow}
             >

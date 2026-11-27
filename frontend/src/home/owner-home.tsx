@@ -115,7 +115,7 @@ export default function OwnerHome({
         });
         const filtered = arr
           .filter((x) => (x.booking_date || '').startsWith(today))
-          .filter((x) => x.status !== 'cancelled' && x.status !== 'rejected')
+          .filter((x) => x.status !== 'cancelled' && x.status !== 'rejected' && x.status !== 'completed')
           .sort((x, y) => (x.booking_time || x.start_time || x.slot || '').localeCompare(y.booking_time || y.start_time || y.slot || ''))
           .slice(0, 3);
         setTodayList(filtered);
@@ -143,8 +143,8 @@ export default function OwnerHome({
 
   const todayCount = stats?.tiles?.find((x) => x.label === 'Today')?.value ?? '—';
   const pendingCount = stats?.tiles?.find((x) => x.label === 'Pending')?.value ?? '—';
-  const totalRx = analytics?.total_rx ?? analytics?.totals?.total_prescriptions ?? '—';
-  const totalPatients = analytics?.total_patients ?? analytics?.totals?.total_patients ?? '—';
+  const totalRx = analytics?.totals?.prescriptions ?? analytics?.total_rx ?? '—';
+  const totalPatients = analytics?.totals?.patients ?? analytics?.total_patients ?? '—';
 
   // Web parallax — capture scroll offset so PatientHero can drift its
   // doctor photo. Native: scrollY stays at 0, no transform applied.
@@ -180,19 +180,19 @@ export default function OwnerHome({
               testID: 'owner-qa-booking',
             },
             {
-              key: 'qa-consult',
-              label: 'Consult',
-              icon: 'medkit',
+              key: 'qa-encounters',
+              label: 'Appointments',
+              icon: 'clipboard',
               color: '#16A34A',
-              onPress: () => router.push('/dashboard?tab=consultations' as any),
-              testID: 'owner-qa-consult',
+              onPress: () => router.push('/encounters' as any),
+              testID: 'owner-qa-encounters',
             },
             {
               key: 'qa-rx',
               label: 'New Rx',
               icon: 'document-text',
               color: '#0EA5E9',
-              onPress: () => router.push('/dashboard?tab=prescriptions' as any),
+              onPress: () => router.push('/prescriptions' as any),
               testID: 'owner-qa-rx',
             },
             {
@@ -225,7 +225,7 @@ export default function OwnerHome({
         />
 
         <View style={styles.contentPad}>
-          <SectionHeader title="Clinic today" />
+          <SectionHeader title="Today" />
           {/* KPI strip */}
           <View style={styles.kpiRow}>
           <KPITile
@@ -233,7 +233,7 @@ export default function OwnerHome({
             value={todayCount}
             icon="calendar"
             color="#0E7C8B"
-            onPress={() => router.push('/dashboard?tab=bookings' as any)}
+            onPress={() => router.push('/bookings' as any)}
             loading={!stats}
             testID="owner-kpi-today"
           />
@@ -243,7 +243,7 @@ export default function OwnerHome({
             value={pendingCount}
             icon="hourglass"
             color="#F59E0B"
-            onPress={() => router.push('/dashboard?tab=consultations' as any)}
+            onPress={() => router.push('/encounters' as any)}
             loading={!stats}
             testID="owner-kpi-pending"
           />
@@ -253,7 +253,7 @@ export default function OwnerHome({
             value={totalRx}
             icon="document-text"
             color="#0EA5E9"
-            onPress={() => router.push('/dashboard?tab=prescriptions' as any)}
+            onPress={() => router.push('/prescriptions' as any)}
             loading={!analytics}
             testID="owner-kpi-rx"
           />
@@ -263,7 +263,7 @@ export default function OwnerHome({
             value={totalPatients}
             icon="people"
             color="#16A34A"
-            onPress={() => router.push('/dashboard?tab=consultations' as any)}
+            onPress={() => router.push('/(tabs)/tools' as any)}
             loading={!analytics}
             testID="owner-kpi-patients"
           />
@@ -284,7 +284,7 @@ export default function OwnerHome({
             label="New Rx"
             icon="document-text"
             color="#0EA5E9"
-            onPress={() => router.push('/dashboard?tab=prescriptions' as any)}
+            onPress={() => router.push('/prescriptions/new' as any)}
             testID="owner-act-rx"
           />
           <ActionTile
@@ -307,7 +307,7 @@ export default function OwnerHome({
         <SectionHeader
           title="Next appointments"
           rightLabel="See all"
-          onRightPress={() => router.push('/dashboard?tab=bookings' as any)}
+          onRightPress={() => router.push('/encounters' as any)}
         />
         <Card style={{ padding: 0 }}>
           {todayList.length === 0 ? (
@@ -320,7 +320,7 @@ export default function OwnerHome({
               <TouchableOpacity
                 key={b.id || idx}
                 style={[styles.bookingRow, idx > 0 && styles.rowDivider]}
-                onPress={() => router.push('/dashboard?tab=bookings' as any)}
+                onPress={() => router.push('/encounters' as any)}
                 activeOpacity={0.85}
               >
                 <View style={styles.timeBubble}>

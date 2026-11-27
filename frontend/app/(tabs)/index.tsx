@@ -151,7 +151,7 @@ function PatientHome() {
     // Clinical staff get a Consult shortcut here in place of WhatsApp
     // (they are the clinic — they don't need to "WhatsApp the clinic").
     isClinical
-      ? { icon: 'medkit', label: 'Consult', key: 'consult', route: '/dashboard?tab=consultations', color: COLORS.success, family: 'ion' as const }
+      ? { icon: 'medkit', label: 'Consult', key: 'consult', route: '/encounters', color: COLORS.success, family: 'ion' as const }
       : { icon: 'logo-whatsapp', label: t('home.quickActions.whatsapp'), key: 'whatsapp', action: openWhatsApp, color: COLORS.whatsapp, family: 'ion' as const },
     { icon: 'calculator-variant', label: t('home.quickActions.ipss'), key: 'ipss', route: '/ipss', color: COLORS.accent, family: 'mci' },
     { icon: 'school', family: 'mci', label: t('home.quickActions.education'), key: 'education', route: '/education', color: '#6D28D9' },
@@ -262,7 +262,7 @@ function PatientHome() {
                   {isWebDesktop && isStaff && !isSuperOwner && (
                     <View style={{ flexDirection: 'row', gap: 8 }}>
                       <TouchableOpacity
-                        onPress={() => router.push('/dashboard?tab=bookings' as any)}
+                        onPress={() => router.push('/bookings' as any)}
                         style={styles.heroQuickBtn}
                         activeOpacity={0.85}
                         testID="home-hero-bookings"
@@ -271,7 +271,7 @@ function PatientHome() {
                         <Text style={styles.heroQuickText}>Bookings</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        onPress={() => router.push('/dashboard?tab=consultations' as any)}
+                        onPress={() => router.push('/encounters' as any)}
                         style={styles.heroQuickBtn}
                         activeOpacity={0.85}
                         testID="home-hero-consults"
@@ -280,7 +280,7 @@ function PatientHome() {
                         <Text style={styles.heroQuickText}>Consult</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        onPress={() => router.push('/dashboard?tab=prescriptions' as any)}
+                        onPress={() => router.push('/prescriptions' as any)}
                         style={styles.heroQuickBtn}
                         activeOpacity={0.85}
                         testID="home-hero-rx"

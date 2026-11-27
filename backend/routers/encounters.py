@@ -885,10 +885,35 @@ async def link_encounter_rx(request: Request, encounter_id: str, body: LinkRxBod
         {"prescription_id": body.prescription_id},
         {"$set": {"encounter_id": encounter_id}},
     )
+    # Linking a final Rx finishes the visit: move the encounter to
+    # 'completed' and mark its originating booking completed too (unless
+    # the encounter was already closed via payment/waive).
+    await mark_encounter_completed(body.prescription_id, encounter_id)
     return {"ok": True, "encounter_id": encounter_id, "prescription_id": body.prescription_id}
 
 
 # ── Encounter lifecycle: start consultation / complete / payment ──────
+
+async def _complete_linked_booking(encounter_id: str) -> None:
+    """When an encounter finishes (Rx generated / closed / paid / waived),
+    mark its originating confirmed booking as `completed` so the appointment
+    drops off 'upcoming' lists and the patient's My Bookings reflects it.
+    Best-effort, never raises into the caller."""
+    try:
+        enc = await db.encounters.find_one(
+            {"encounter_id": encounter_id}, {"_id": 0, "booking_id": 1}
+        )
+        bid = (enc or {}).get("booking_id")
+        if not bid:
+            return
+        await db.bookings.update_one(
+            {"booking_id": bid, "status": {"$nin": ["cancelled", "rejected", "completed"]}},
+            {"$set": {"status": "completed", "completed_at": datetime.now(timezone.utc)}},
+        )
+    except Exception:
+        pass
+
+
 
 async def recompute_encounter_payment(encounter_id: str) -> str:
     """Derive an encounter's payment_status from its linked receipts.
@@ -924,6 +949,8 @@ async def recompute_encounter_payment(encounter_id: str) -> str:
         {"encounter_id": encounter_id},
         {"$set": set_fields},
     )
+    if status == "paid":
+        await _complete_linked_booking(encounter_id)
     return status
 
 
@@ -948,6 +975,7 @@ async def mark_encounter_completed(prescription_id: str, encounter_id: Optional[
             {"encounter_id": encounter_id},
             {"$set": set_fields},
         )
+        await _complete_linked_booking(encounter_id)
     except Exception:
         pass
 
@@ -997,6 +1025,7 @@ async def waive_encounter_fee(encounter_id: str, request: Request, user=Depends(
             "updated_at": now,
         }},
     )
+    await _complete_linked_booking(encounter_id)
     return {"ok": True, "encounter_id": encounter_id, "payment_status": "waived"}
 
 
@@ -1014,6 +1043,7 @@ async def close_encounter(encounter_id: str, request: Request, user=Depends(requ
         {"encounter_id": encounter_id},
         {"$set": {"stage": "closed", "closed_at": now, "updated_at": now}},
     )
+    await _complete_linked_booking(encounter_id)
     return {"ok": True, "encounter_id": encounter_id, "stage": "closed"}
 
 

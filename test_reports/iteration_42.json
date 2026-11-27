@@ -1,0 +1,58 @@
+{
+  "summary": "Tested the unified Encounters pathway with a primary_owner session (test_session_1781009714553, still valid). BACKEND: 10/10 new pytest cases pass. Booking auto-completion works for every finish path: close, waive, final Rx linked by encounter_id, and a full-payment receipt (paid -> stage closed). A draft Rx and a partial payment correctly leave the booking 'confirmed'. Cancelled and rejected bookings are not overwritten. The worklist merges to_start bookings and encounters, a started booking moves from to_start to an encounter row, and a completed booking never comes back as to_start. GET /api/profile/quick-stats for primary_owner returns role 'staff' with Today/Pending tiles. FRONTEND (390px mobile with force_view=mobile, plus 1920px desktop): Home shows the 'Today' section ('Clinic today' is gone) and the hero 'New Encounter' button. Every KPI and quick action goes to the expected route. /analytics and /bookings load with no page errors. The dashboard tab bar is now Today/Bookings/Rx/Analytics with no Consults tab, and a stale ?tab=consultations link falls back to Today. Pinned group and collapsed sections work in both the web sidebar and the mobile More tab, and star pin/unpin persists across reload. E2E UI flow worked: seeded confirmed booking -> worklist 'Start' -> encounter form prefilled -> save -> Close (pending-payment confirm) -> booking 'completed' -> shown under Bookings 'Completed' filter and gone from to_start. Main defect: the owner Home KPIs 'Rx total' and 'Patients' always show '—' because the frontend reads field names the API does not return. No deprecated Expo packages detected (no expo-av, expo-barcode-scanner or expo-background-fetch).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/profile/quick-stats", "issue": "The counts are not clinic-scoped: db.bookings.count_documents runs with no tenant_filter, so an owner sees Today/Pending summed across ALL clinics. 'Today' also counts cancelled, rejected and completed bookings. 'Pending' (requested + confirmed with consultation_done != true) = 5, while the dashboard header shows Pending 4 (requested only). The two definitions disagree. routers/profile.py:38-45"},
+      {"endpoint": "GET /api/encounters/worklist", "issue": "The counts dict has no 'closed' key, and the frontend has no 'Closed' filter chip. Closed encounters (manual close, waived, paid) only show under 'All', and the chip totals no longer add up to All. Also, with ?date=, the encounter created_at filter has only a lower bound ($gte day) and no upper bound, so encounters from later days leak into a past day's list. routers/encounters.py:337-340, 409"},
+      {"endpoint": "POST /api/encounters/{id}/link-rx", "issue": "Linking an existing FINAL Rx to an encounter only sets prescription_id. It does not move the stage to completed or call _complete_linked_booking, so that finish path leaves the booking 'confirmed'. routers/encounters.py:869-888"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Owner Home KPI strip", "issue": "'Rx total' and 'Patients' always show '—'. owner-home.tsx:146-147 reads analytics.total_rx / totals.total_prescriptions / totals.total_patients, but /api/analytics/dashboard returns totals.prescriptions (6) and totals.patients. Fix: use analytics?.totals?.prescriptions and analytics?.totals?.patients.", "testID": "owner-kpi-rx, owner-kpi-patients", "priority": "HIGH"},
+      {"component": "Owner Home quick actions", "issue": "The tile labelled 'New Rx' (owner-qa-rx) opens the /prescriptions LIST, not /prescriptions/new. Staff home's equivalent tile does open /prescriptions/new. owner-home.tsx:195", "testID": "owner-qa-rx", "priority": "LOW"},
+      {"component": "Staff Home section header", "issue": "The staff home section is titled 'Your day', not 'Today' as the spec asks. staff-home.tsx:184", "testID": "staff-kpi-today", "priority": "LOW"},
+      {"component": "PatientHero greeting", "issue": "The greeting reads 'Namaste, Dr.' because it uses name.split(' ')[0] and the name starts with the title 'Dr.'. patient-hero.tsx:214", "testID": "", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/bookings (standalone)", "issues": ["BookingsPanel has no horizontal padding on the new full-screen page. Filter chips, the search box and the booking cards run edge to edge (x=0)."]},
+      {"screen": "Mobile More - PINNED grid", "issues": ["The uppercase label wraps mid-word as 'PRESCRIPTION S' in the 4-column grid.", "The pin star button is 20x20 with hitSlop 8 (about 36px), below the 44px minimum. It also overlaps the tile icon's top-left corner. menu-grid.tsx:131-137"]},
+      {"screen": "Web sidebar - PINNED", "issues": ["Pinned rows have no icon-to-label gap and a different left inset from the normal nav rows, so they look misaligned.", "Pinned order is menu order in the sidebar but pin-insertion order in the mobile More tab, so the same pins appear in different orders."]},
+      {"screen": "/analytics, /bookings headers", "issues": ["The back button is about 30x30 (22px icon + padding 4), below the 44px minimum."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_booking_autocomplete_and_quickstats.py",
+    "/app/backend/tests/ui_seed_booking.py",
+    "/app/test_reports/pytest/pytest_autocomplete.xml"
+  ],
+  "action_items": [
+    "HIGH: Fix owner-home.tsx:146-147 so the KPIs read analytics.totals.prescriptions and analytics.totals.patients (both currently show '—').",
+    "Scope /api/profile/quick-stats counts to the caller's clinic (tenant_filter). Exclude cancelled, rejected and completed bookings from 'Today'. Align the 'Pending' definition with the dashboard header (4 vs 5 now).",
+    "Add 'closed' to the worklist counts and a 'Closed' filter chip in app/encounters/index.tsx. Add an upper bound to the ?date= created_at filter.",
+    "Optional: have link-rx also complete the encounter and the linked booking when the linked Rx is final.",
+    "Point the owner 'New Rx' quick action to /prescriptions/new, or rename it 'Prescriptions'.",
+    "Add horizontal padding to the standalone /bookings page. Enlarge the pin star and back-button touch targets to 44px. Stop pinned labels from breaking mid-word. Align the sidebar pinned-row styling and use the same pin order on web and mobile.",
+    "Rename the staff home 'Your day' header to 'Today' if strict parity is wanted. Fix the 'Namaste, Dr.' greeting by skipping title tokens."
+  ],
+  "critical_code_review_comments": [
+    "_complete_linked_booking is correctly guarded with status $nin [cancelled, rejected, completed] and is called from close, waive, recompute_encounter_payment (paid only) and mark_encounter_completed (final Rx only).",
+    "These files are over 700 lines and should be split: routers/encounters.py (1199), src/web-shell.tsx (1324), app/(tabs)/more.tsx (1117).",
+    "patient-hero isClinic = role !== 'patient', so super_owner (platform-only per the credentials doc) also gets the 'New Encounter' hero button.",
+    "Headless Chromium's desktop UA (X11 Linux without 'mobile') triggers isUaDesktopHint, so the desktop sidebar renders even at 390px width. Mobile tests must set localStorage force_view='mobile'. This is expected behaviour, not a bug for real phones.",
+    "The old test test_encounter_worklist_flow.py::test_worklist_shape_and_seeded_booking now fails only because its seed booking bk_wltest_a5d28856 is stale (status 'missed', date 2026-08-28). It is not a regression."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_booking_autocomplete_and_quickstats.py (new)",
+    "/app/backend/tests/ui_seed_booking.py (new helper)"
+  ],
+  "success_rate": {"backend": "100% (10/10 new tests)", "frontend": "~90% (all requested flows work; Rx/Patients KPI idle-count bug + minor design issues)"},
+  "seed_data_creation": "Tests seed TEST_ bookings directly in Mongo (bk_TEST_ac_*, bk_TEST_ui_*) and remove them by id. They also remove the encounters, receipts and prescriptions they created by id, and the patients rows created by reg_no allocation. All cleanup was verified (0 left). Side effects that cannot be undone: reg_no and receipt_no counters advanced.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use owner token test_session_1781009714553 (primary_owner, clinic_a97b903f2fb2). Send the X-Clinic-Id header for the API. For UI, set localStorage session_token, plus force_view='mobile' for the mobile layout. Pins are stored under localStorage 'consulturo_nav_pins_v1'. Collapsed sections are stored under 'consulturo_sidebar_sections_collapsed_v2' (web) and 'consulturo_more_sections_collapsed_v2' (More). Run: cd /app/backend && python -m pytest tests/test_booking_autocomplete_and_quickstats.py",
+  "rca_of_issue": "Rx/Patients KPI '—': owner-home.tsx expects analytics.total_rx or analytics.totals.total_prescriptions / total_patients. The /api/analytics/dashboard response returns totals {bookings, confirmed_bookings, pending_bookings, cancelled_bookings, surgeries, prescriptions, patients}, so both lookups resolve to undefined and fall back to '—'."
+}

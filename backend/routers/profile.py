@@ -5,19 +5,20 @@ GET /api/profile/quick-stats — auth, returns 2 KPI tiles.
 Extracted from server.py during Phase 2 modularization.
 """
 from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from db import db
 from auth_deps import require_user
+from services.tenancy import resolve_clinic_id, tenant_filter
 
 router = APIRouter()
 
 
-STAFF_QUICKSTAT_ROLES = {"owner", "partner", "doctor", "assistant", "reception", "nursing"}
+STAFF_QUICKSTAT_ROLES = {"super_owner", "primary_owner", "owner", "partner", "doctor", "assistant", "reception", "nursing"}
 
 
 @router.get("/api/profile/quick-stats")
-async def profile_quick_stats(user=Depends(require_user)):
+async def profile_quick_stats(request: Request, user=Depends(require_user)):
     role = user.get("role") or "patient"
     role_label = role
     is_staff = role in STAFF_QUICKSTAT_ROLES
@@ -33,16 +34,18 @@ async def profile_quick_stats(user=Depends(require_user)):
             today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
         except Exception:
             today = datetime.utcnow().date().isoformat()
-        # Today's bookings — bookings store the date in `booking_date`
-        # (not `date`) and use lowercase status values.
-        today_count = await db.bookings.count_documents({"booking_date": today})
-        # Pending consultations — bookings flagged as awaiting consultation.
-        pending_count = await db.bookings.count_documents({
-            "$or": [
-                {"status": "requested"},
-                {"status": "confirmed", "consultation_done": {"$ne": True}},
-            ],
+        # Scope counts to the caller's active clinic (super_owner → all).
+        clinic_id = await resolve_clinic_id(request, user)
+        base = tenant_filter(user, clinic_id, allow_global=True)
+        # Today's ACTIVE bookings (exclude cancelled / rejected / completed).
+        today_count = await db.bookings.count_documents({
+            **base,
+            "booking_date": today,
+            "status": {"$nin": ["cancelled", "rejected", "completed"]},
         })
+        # Pending — appointment requests awaiting confirmation. Matches the
+        # dashboard "Bookings" badge (status == requested).
+        pending_count = await db.bookings.count_documents({**base, "status": "requested"})
         return {
             "role": "staff",
             "tiles": [

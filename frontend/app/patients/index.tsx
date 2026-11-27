@@ -474,7 +474,7 @@ export default function UnregisteredPatientsScreen() {
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}
                 onPress={() => selectMode
                   ? toggleSelected(item.patient_id)
-                  : router.push(`/dashboard?tab=consultations` as any)}
+                  : router.push(`/encounters` as any)}
                 onLongPress={() => {
                   if (tab === 'unregistered') {
                     if (!selectMode) setSelectMode(true);
