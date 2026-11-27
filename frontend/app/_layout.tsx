@@ -283,7 +283,7 @@ function RootNav() {
         // routes on the native nav stack — stacked duplicates caused
         // the "dashboard collapses back to home on back-press" bug
         // reported on v1.0.11.
-        router.replace('/dashboard' as any);
+        router.replace('/broadcasts' as any);
         return;
       }
       if (type === 'new_booking' || type === 'booking_cancelled_by_patient') {
@@ -293,7 +293,7 @@ function RootNav() {
         if (bid) {
           router.push({ pathname: '/bookings/[id]', params: { id: String(bid) } } as any);
         } else {
-          router.replace('/dashboard' as any);
+          router.replace('/encounters' as any);
         }
         return;
       }

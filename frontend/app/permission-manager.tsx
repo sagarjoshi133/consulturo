@@ -8,7 +8,7 @@
 //
 // Sections (today):
 //   1. Messaging Permissions  → /messaging-permissions
-//   2. Team Roles & Access    → /dashboard?tab=team
+//   2. Team Roles & Access    → /team
 //   3. Booking Approvals      → settings (auto-approve etc.)
 //   4. Patient Self-service   → access controls for patients
 //
@@ -145,7 +145,7 @@ export default function PermissionManager() {
       title: 'Team Roles & Access',
       desc: 'Manage staff roles (partner / doctor / nursing / reception / assistant) and their dashboard access.',
       summary: `${counts.team_count} active member${counts.team_count === 1 ? '' : 's'}`,
-      onPress: () => router.push('/dashboard?tab=team' as any),
+      onPress: () => router.push('/team' as any),
     },
     {
       key: 'bookings',
@@ -164,7 +164,7 @@ export default function PermissionManager() {
       color: '#F59E0B',
       title: 'Broadcasts & Push',
       desc: 'Approve or reject team-drafted broadcasts before they go out.',
-      onPress: () => router.push('/dashboard?tab=broadcasts' as any),
+      onPress: () => router.push('/broadcasts' as any),
     },
     {
       key: 'patient_db',

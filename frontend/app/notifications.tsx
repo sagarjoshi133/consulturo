@@ -82,7 +82,7 @@ export default function NotificationsScreen() {
           router.push('/my-bookings' as any);
         }
       } else {
-        router.push(isStaff ? '/dashboard' : '/my-bookings' as any);
+        router.push(isStaff ? '/encounters' : '/my-bookings' as any);
       }
       return;
     }
@@ -96,14 +96,14 @@ export default function NotificationsScreen() {
     }
     if (n.kind === 'broadcast') {
       if (isStaff) {
-        router.push('/dashboard' as any);
+        router.push('/broadcasts' as any);
       } else {
         router.push('/blog' as any);
       }
       return;
     }
     if (n.kind === 'referral') {
-      router.push('/dashboard' as any);
+      router.push('/referrers' as any);
       return;
     }
     if (n.kind === 'note_reminder') {

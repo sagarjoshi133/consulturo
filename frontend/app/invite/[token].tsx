@@ -165,7 +165,7 @@ export default function InviteAccept() {
       if (data.clinic_id) {
         await setCurrentClinicId(data.clinic_id);
       }
-      router.replace('/dashboard' as any);
+      router.replace('/' as any);
     } catch (e: any) {
       Alert.alert(
         'Could not accept',

@@ -192,7 +192,7 @@ export default function PlatformResetScreen() {
               <Bullet text="Open Administration → Backups (under your active clinic context) and verify a recent snapshot exists." />
               <Bullet text="If multiple clinics are live in the testing phase, ask each clinic's owner to confirm their own snapshot too." />
               <TouchableOpacity
-                onPress={() => router.push('/dashboard?tab=backups' as any)}
+                onPress={() => router.push('/backups' as any)}
                 style={styles.backupCta}
                 testID="presets-take-backup"
               >

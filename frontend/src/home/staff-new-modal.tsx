@@ -6,7 +6,7 @@
  *   • New Booking      → /(tabs)/book
  *   • New Prescription → /prescriptions
  *   • New Note         → /notes
- *   • New Surgery log  → /dashboard?tab=surgeries
+ *   • New Surgery log  → /surgeries
  *
  * Implemented as a plain Modal + animated overlay (no third-party
  * bottom-sheet library) so it works identically on iOS / Android /
@@ -69,7 +69,7 @@ const ACTIONS: Action[] = [
     sub: 'Record a procedure',
     icon: 'medical',
     color: '#16A34A',
-    route: '/dashboard?tab=surgeries',
+    route: '/surgeries?new=1',
     testID: 'new-action-surgery',
   },
 ];

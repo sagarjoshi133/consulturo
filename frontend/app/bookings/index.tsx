@@ -28,7 +28,9 @@ export default function BookingsScreen() {
         <Text style={styles.title}>Bookings</Text>
       </View>
       <AppErrorBoundary panelMode label="Bookings">
-        <BookingsPanel onMessagePatient={(r) => { setMsgRecipient(r); setMsgOpen(true); }} />
+        <View style={styles.body}>
+          <BookingsPanel onMessagePatient={(r) => { setMsgRecipient(r); setMsgOpen(true); }} />
+        </View>
       </AppErrorBoundary>
       <MessageComposer visible={msgOpen} onClose={() => setMsgOpen(false)} initialRecipient={msgRecipient} />
     </SafeAreaView>
@@ -40,4 +42,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   backBtn: { padding: 4 },
   title: { ...FONTS.h2, fontSize: 19, color: COLORS.textPrimary },
+  body: { flex: 1, paddingHorizontal: 12 },
 });

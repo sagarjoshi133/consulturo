@@ -231,7 +231,7 @@ export default function SuperOwnerHome({
             label="Broadcasts"
             icon="megaphone"
             color="#EF4444"
-            onPress={() => router.push('/dashboard?tab=broadcasts' as any)}
+            onPress={() => router.push('/broadcasts?new=1' as any)}
             testID="su-act-broadcasts"
           />
           <ActionTile

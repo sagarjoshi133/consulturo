@@ -281,15 +281,15 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
     items.push({ label: 'Dup-Merge Accounts', icon: 'git-merge', route: '/admin/dup-merge', ownerOnly: true });
     items.push({ label: 'Analytics', icon: 'analytics', route: '/admin/primary-owner-analytics', ownerOnly: true });
     items.push({ label: 'Audit Log', icon: 'time', route: '/admin/audit-log', ownerOnly: true });
-    items.push({ label: 'Backups', icon: 'cloud-upload', route: '/dashboard?tab=backups', ownerOnly: true });
+    items.push({ label: 'Backups', icon: 'cloud-upload', route: '/backups', ownerOnly: true });
     items.push({ label: t('more.createBlog') || 'Create Blog Post', icon: 'newspaper', route: '/admin/blog', ownerOnly: true });
     // Platform-wide nuclear reset — super_owner only. End of the
     // platform-admin block so the eye finds it last (lowest-use,
     // highest-blast-radius).
     items.push({ label: 'Platform Reset', icon: 'nuclear', route: '/admin/platform-reset', ownerOnly: true });
-  } else if (isStaff) {
-    items.push({ label: t('more.doctorDashboard') || 'Dashboard', icon: 'grid', route: '/dashboard', staffOnly: true, section: SEC_DASH });
   }
+  // (Staff "Dashboard" entry removed — the heavy tabbed dashboard is retired.
+  //  Home is the hub; every former tab now has its own page.)
 
   // ── PRACTICE (clinical workflow — staff only, never super_owner) ──
   // Strict order per user spec (Jun-16): Consults · Prescriptions ·
@@ -304,13 +304,13 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
     items.push({ label: t('more.prescriptions') || 'Prescriptions',  icon: 'document-text',  route: '/prescriptions', staffOnly: true });
     items.push({ label: 'Consents',                                   icon: 'document-text-outline', route: '/consents', staffOnly: true });
     items.push({ label: 'OT Schedule',                                icon: 'calendar-number', route: '/ot-calendar', staffOnly: true });
-    items.push({ label: t('more.surgeries')     || 'Surgeries',      icon: 'medical-outline', route: '/dashboard?tab=surgeries', staffOnly: true });
+    items.push({ label: t('more.surgeries')     || 'Surgeries',      icon: 'medical-outline', route: '/surgeries', staffOnly: true });
     if (canIpd) {
       items.push({ label: 'IPD',                                       icon: 'bed', route: '/ipd', staffOnly: true });
     }
     items.push({ label: 'Discharge Summary',                          icon: 'exit', route: '/discharge-summaries', staffOnly: true });
     items.push({ label: 'Medical Certificate',                        icon: 'ribbon', route: '/medical-certificates', staffOnly: true });
-    items.push({ label: t('more.broadcasts')    || 'Broadcasts',     icon: 'megaphone',       route: '/dashboard?tab=broadcasts', staffOnly: true });
+    items.push({ label: t('more.broadcasts')    || 'Broadcasts',     icon: 'megaphone',       route: '/broadcasts', staffOnly: true });
     items.push({ label: t('more.notes')         || 'Notes',          icon: 'create',          route: '/notes', staffOnly: true });
     items.push({ label: t('more.reminders')     || 'Reminders',      icon: 'alarm',           route: '/reminders', staffOnly: true });
   } else if (isSuperOwner) {
@@ -340,7 +340,7 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
   if (isStaff && !isSuperOwner) {
     // 1. Team
     if ((isOwner || isFullAccess)) {
-      items.push({ label: t('more.team') || 'Team', icon: 'people', route: '/dashboard?tab=team', staffOnly: true, section: SEC_ADMIN });
+      items.push({ label: t('more.team') || 'Team', icon: 'people', route: '/team', staffOnly: true, section: SEC_ADMIN });
     }
     // 2. Analytics
     if (canAnalytics) {
@@ -395,7 +395,7 @@ function DesktopShell({ children }: { children: React.ReactNode }) {
     }
     // 12. Backups — last item per user spec.
     if (isOwner || isFullAccess) {
-      items.push({ label: t('more.backups') || 'Backups', icon: 'cloud-upload', route: '/dashboard?tab=backups', staffOnly: true });
+      items.push({ label: t('more.backups') || 'Backups', icon: 'cloud-upload', route: '/backups', staffOnly: true });
     }
     // 13. Factory Reset — super_owner + primary_owner only (per
     //     user spec). Shows up AFTER Backups so the warning page's

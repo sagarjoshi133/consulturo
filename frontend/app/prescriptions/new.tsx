@@ -390,7 +390,7 @@ export default function NewPrescription() {
         const msg = e?.response?.data?.detail || 'Could not load prescription';
         if (Platform.OS === 'web') window.alert(msg);
         else Alert.alert('Error', msg);
-        goBackSafe(router, '/dashboard');
+        goBackSafe(router, '/encounters');
       } finally {
         setLoadingRx(false);
       }
@@ -718,10 +718,10 @@ export default function NewPrescription() {
       Alert.alert(
         'Draft saved',
         'Doctor can now resume and finalise this consultation from the Consults tab.',
-        [{ text: 'OK', onPress: () => goBackSafe(router, '/dashboard') }]
+        [{ text: 'OK', onPress: () => goBackSafe(router, '/encounters') }]
       );
     } else if (data?.__offline) {
-      goBackSafe(router, '/dashboard');
+      goBackSafe(router, '/encounters');
     }
   };
 
@@ -730,7 +730,7 @@ export default function NewPrescription() {
     if (!data) return;
     if (data.__offline) {
       // Offline path — PDF needs the server; user will print after sync.
-      goBackSafe(router, '/dashboard');
+      goBackSafe(router, '/encounters');
       return;
     }
     try {
@@ -738,12 +738,12 @@ export default function NewPrescription() {
     } catch (e: any) {
       Alert.alert('PDF error', e?.message || 'Could not generate PDF');
     }
-    goBackSafe(router, '/dashboard');
+    goBackSafe(router, '/encounters');
   };
 
   const handleSaveOnly = async () => {
     const data = await saveRx('final');
-    if (data) goBackSafe(router, '/dashboard');
+    if (data) goBackSafe(router, '/encounters');
   };
 
   if (loadingRx) {
@@ -762,7 +762,7 @@ export default function NewPrescription() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: __darkBg }}>
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => goBackSafe(router, '/dashboard')} style={styles.backBtn} testID="rx-form-back">
+        <TouchableOpacity onPress={() => goBackSafe(router, '/encounters')} style={styles.backBtn} testID="rx-form-back">
           <Ionicons name="close" size={22} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>

@@ -298,7 +298,7 @@ export default function OwnerHome({
             label="Broadcast"
             icon="megaphone"
             color="#F59E0B"
-            onPress={() => router.push('/dashboard?tab=broadcasts' as any)}
+            onPress={() => router.push('/broadcasts?new=1' as any)}
             testID="owner-act-broadcast"
           />
         </View>

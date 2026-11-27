@@ -234,7 +234,7 @@ export default function BackupSetupGuide() {
 
         <View style={{ height: 16 }} />
         <TouchableOpacity
-          onPress={() => router.push('/dashboard?tab=backups' as any)}
+          onPress={() => router.push('/backups' as any)}
           style={[styles.btn, styles.btnPrimary]}
           testID="guide-open-backups"
         >

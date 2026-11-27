@@ -46,6 +46,7 @@ const STAGES: { key: string; label: string }[] = [
   { key: 'open', label: 'Open' },
   { key: 'in_consultation', label: 'In Consult' },
   { key: 'completed', label: 'Rx Done' },
+  { key: 'closed', label: 'Closed' },
 ];
 
 const STAGE_META: Record<string, { label: string; color: string; bg: string; icon: any }> = {
@@ -261,7 +262,7 @@ export default function EncountersWorklistScreen() {
       <View style={styles.chipsBar}>
         {STAGES.map((s) => {
           const active = scope === s.key;
-          const n = s.key === 'all' ? items.length : (counts as any)[s.key] ?? 0;
+          const n = s.key === 'all' ? items.length : s.key === 'closed' ? items.filter((i) => i.stage === 'closed').length : (counts as any)[s.key] ?? 0;
           return (
             <TouchableOpacity
               key={s.key}

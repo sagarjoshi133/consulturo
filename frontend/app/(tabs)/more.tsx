@@ -288,14 +288,9 @@ export default function More() {
         },
       ],
     });
-  } else if (isStaff) {
-    sections.push({
-      title: t('more.sectionDashboard') || 'Dashboard',
-      items: [
-        { icon: 'view-dashboard', iconLib: 'mci', label: t('more.doctorDashboard'), sub: 'Today, bookings, surgeries, team', route: '/dashboard', testID: 'more-dashboard', pill: user!.role.toUpperCase(), pillColor: COLORS.primary },
-      ],
-    });
   }
+  // (Staff "Dashboard" section removed — the heavy tabbed dashboard is retired;
+  //  Home is the hub and every former tab now opens as its own page.)
 
   // PRACTICE — moved to the "Administration's old slot" (immediately
   // after Dashboard) per latest spec. Day-to-day clinical workflow.
@@ -365,7 +360,7 @@ export default function More() {
           icon: 'medical',
           label: t('more.surgeries') || 'Surgeries',
           sub: t('more.surgeriesSub') || 'Log & track procedures',
-          route: '/dashboard?tab=surgeries' as any,
+          route: '/surgeries' as any,
           testID: 'more-surgeries',
           color: P_OT,
         },
@@ -405,7 +400,7 @@ export default function More() {
           icon: 'megaphone',
           label: t('more.broadcasts') || 'Broadcasts',
           sub: t('more.broadcastsSub') || 'Send / approve push messages',
-          route: '/dashboard?tab=broadcasts' as any,
+          route: '/broadcasts' as any,
           testID: 'more-broadcasts',
           color: P_COMM,
         },
@@ -490,7 +485,7 @@ export default function More() {
         icon: 'people',
         label: t('more.team') || 'Team',
         sub: t('more.teamSub') || 'Members & roles',
-        route: '/dashboard?tab=team' as any,
+        route: '/team' as any,
         testID: 'more-team',
         color: C_CLINICAL,
       });
@@ -641,7 +636,7 @@ export default function More() {
         icon: 'cloud-upload',
         label: t('more.backups') || 'Backups',
         sub: 'MongoDB cloud snapshots',
-        route: '/dashboard?tab=backups' as any,
+        route: '/backups' as any,
         testID: 'more-backups',
         color: C_DEVOPS,
       });

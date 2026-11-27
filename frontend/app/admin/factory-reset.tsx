@@ -10,7 +10,7 @@
  *
  *   1. Warning page  — lists exactly what gets wiped vs preserved,
  *                       big "Take a backup first" reminder with a
- *                       link to /dashboard?tab=backups.
+ *                       link to /backups.
  *   2. Confirm page  — user types the EXACT clinic name + receives
  *                       a one-time OTP at their registered email.
  *                       Both inputs must be correct.
@@ -198,7 +198,7 @@ export default function FactoryResetScreen() {
               <Bullet text="Open Administration → Backups and download a fresh snapshot." />
               <Bullet text="Verify the snapshot opens in MongoDB Compass / Atlas before you continue here." />
               <TouchableOpacity
-                onPress={() => router.push('/dashboard?tab=backups' as any)}
+                onPress={() => router.push('/backups' as any)}
                 style={styles.backupCta}
                 testID="reset-take-backup"
               >

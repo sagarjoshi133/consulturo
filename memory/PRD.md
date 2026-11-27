@@ -1204,3 +1204,13 @@ NOTE: backend change — user must redeploy for production.
   PINNED group (default: Encounters, Bookings, Prescriptions, Billing) with star toggles; non-essential
   sections (Dashboard, Practice, Administration, Explore, App, About) collapsed by default. menu-grid.tsx
   gained optional pin-star support.
+
+## Dashboard retired + Closed chip + Bookings padding (2026-11)
+- Retired the heavy tabbed dashboard as a staff destination. Every former tab now has its own page:
+  app/surgeries/index.tsx, app/broadcasts.tsx (?new=1 auto-opens compose), app/team.tsx, app/backups.tsx,
+  app/referrers.tsx, app/invites.tsx, app/push.tsx (plus earlier /analytics, /bookings). Repointed all
+  /dashboard?tab=X links + notification/invite/login deep-links (notifications.tsx, _layout.tsx, invite,
+  prescriptions/new goBack). Removed the "Dashboard" menu entry from web-shell.tsx + more.tsx.
+  dashboard.tsx kept only as super_owner's SuperOwnerDashboard container (no staff links point to it).
+- Encounters worklist: added a "Closed" filter chip (counts closed encounters client-side).
+- Bookings page: added horizontal padding (body style) so cards don't touch screen edges.
