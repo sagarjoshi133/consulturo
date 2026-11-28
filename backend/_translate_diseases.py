@@ -55,7 +55,7 @@ async def translate_one(d: dict) -> dict:
 
     chat = (
         LlmChat(api_key=API_KEY, session_id=f"dis-{d['id']}", system_message=SYSTEM)
-        .with_model("anthropic", "claude-sonnet-4-5-20250929")
+        .with_model("anthropic", "claude-sonnet-5-5")
     )
     resp = await chat.send_message(msg)
     # Strip any accidental code fences

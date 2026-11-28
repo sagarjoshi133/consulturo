@@ -183,7 +183,7 @@ class TestAIDischargeField:
         assert r.status_code == 200, f"[{field}] {r.status_code}: {r.text[:400]}"
         data = r.json()
         assert data.get("field") == field
-        assert data.get("model") == "claude-sonnet-4-5"
+        assert data.get("model") == "claude-sonnet-5-5"
         text = (data.get("text") or "").strip()
         assert text, f"[{field}] empty AI text"
         assert len(text) >= 30, f"[{field}] suspiciously short text: {text!r}"

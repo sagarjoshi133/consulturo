@@ -67,7 +67,7 @@ async def _claude_one_shot(*, system: str, user_text: str, session_id: str,
 
     chat = (
         LlmChat(api_key=_llm_key(), session_id=session_id, system_message=system)
-        .with_model("anthropic", "claude-sonnet-4-5-20250929")
+        .with_model("anthropic", "claude-sonnet-5-5")
     )
     if image_b64:
         msg = UserMessage(text=user_text, file_contents=[ImageContent(image_base64=image_b64)])
@@ -222,7 +222,7 @@ async def voice_to_rx(
                 "advice": (parsed.get("advice") or "").strip(),
                 "follow_up": (parsed.get("follow_up") or "").strip(),
             },
-            "model": "claude-sonnet-4-5",
+            "model": "claude-sonnet-5-5",
             "stt_model": "whisper-1",
         }
     finally:
@@ -443,5 +443,5 @@ async def lab_ocr(
         "results": results,
         "saved": saved_ids,
         "saved_count": len(saved_ids),
-        "model": "claude-sonnet-4-5",
+        "model": "claude-sonnet-5-5",
     }

@@ -302,7 +302,7 @@ async def _ai_narrative(stats: Dict[str, Any], window: Dict[str, Any], clinic_na
                     "the actual numbers in the data, never invent new ones."
                 ),
             )
-            .with_model("anthropic", "claude-sonnet-4-5-20250929")
+            .with_model("anthropic", "claude-sonnet-5-5")
         )
         reply = await chat.send_message(UserMessage(text=prompt))
         text = (reply or "").strip()

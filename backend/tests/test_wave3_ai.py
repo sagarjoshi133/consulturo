@@ -148,7 +148,7 @@ class TestVoiceToRx:
         body = r.json()
         assert body.get("ok") is True
         assert "transcript" in body and isinstance(body["transcript"], str)
-        assert body.get("model") == "claude-sonnet-4-5"
+        assert body.get("model") == "claude-sonnet-5-5"
         assert body.get("stt_model") == "whisper-1"
         parsed = body.get("parsed") or {}
         assert isinstance(parsed.get("medicines"), list)
@@ -276,7 +276,7 @@ class TestLabOCR:
         assert r.status_code == 200, r.text
         body = r.json()
         assert body.get("ok") is True
-        assert body.get("model") == "claude-sonnet-4-5"
+        assert body.get("model") == "claude-sonnet-5-5"
         assert isinstance(body.get("results"), list)
         # Graceful degrade: tiny 1×1 image → empty results.
         assert body.get("saved_count") == 0

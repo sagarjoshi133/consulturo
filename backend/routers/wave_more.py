@@ -46,7 +46,7 @@ async def _claude(system: str, prompt: str, session_id: str) -> str:
         raise HTTPException(503, detail=f"emergentintegrations missing: {e}")
     chat = (
         LlmChat(api_key=_llm_key(), session_id=session_id, system_message=system)
-        .with_model("anthropic", "claude-sonnet-4-5-20250929")
+        .with_model("anthropic", "claude-sonnet-5-5")
     )
     res = await chat.send_message(UserMessage(text=prompt))
     return res if isinstance(res, str) else str(res or "")
@@ -144,7 +144,7 @@ async def ai_rx_suggest(body: RxSuggestBody, user=Depends(require_prescriber)):
         "advice": (parsed.get("advice") or "").strip(),
         "follow_up": (parsed.get("follow_up") or "").strip(),
         "warnings": parsed.get("warnings") or [],
-        "model": "claude-sonnet-4-5",
+        "model": "claude-sonnet-5-5",
     }
 
 
@@ -254,7 +254,7 @@ async def triage_messages(body: TriageBody, user=Depends(require_staff)):
         "results": [
             {"id": k, **v} for k, v in by_id.items()
         ],
-        "model": "claude-sonnet-4-5",
+        "model": "claude-sonnet-5-5",
     }
 
 

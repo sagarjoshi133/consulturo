@@ -1192,7 +1192,7 @@ async def encounter_dictation(
                 "plan": (parsed.get("plan") or "").strip(),
                 "diagnoses": [str(d).strip() for d in (parsed.get("diagnoses") or []) if str(d).strip()],
             },
-            "model": "claude-sonnet-4-5",
+            "model": "claude-sonnet-5-5",
             "stt_model": "whisper-1",
         }
     finally:

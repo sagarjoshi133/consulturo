@@ -47,7 +47,7 @@ def _check_ok(resp, expected_field):
     assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text[:500]}"
     data = resp.json()
     assert data.get("field") == expected_field, f"field mismatch: {data}"
-    assert data.get("model") == "claude-sonnet-4-5", f"model mismatch: {data.get('model')}"
+    assert data.get("model") == "claude-sonnet-5-5", f"model mismatch: {data.get('model')}"
     text = (data.get("text") or "").strip()
     assert text, f"Empty text returned: {data}"
     return data, text

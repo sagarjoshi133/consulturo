@@ -308,10 +308,10 @@ async def generate_discharge_summary(
         sys_msg,
         user_msg,
         provider="anthropic",
-        model="claude-sonnet-4-5-20250929",
+        model="claude-sonnet-5-5",
         session_prefix="discharge",
     )
-    return {"summary": summary, "model": "claude-sonnet-4-5"}
+    return {"summary": summary, "model": "claude-sonnet-5-5"}
 
 
 # ─── Per-field Discharge Summary draft (IPD admission-aware) ──────
@@ -712,7 +712,7 @@ async def draft_discharge_field(
         sys_msg,
         user_msg,
         provider="anthropic",
-        model="claude-sonnet-4-5-20250929",
+        model="claude-sonnet-5-5",
         session_prefix=f"discharge-field-{body.field}",
     )
-    return {"field": body.field, "text": draft, "model": "claude-sonnet-4-5"}
+    return {"field": body.field, "text": draft, "model": "claude-sonnet-5-5"}

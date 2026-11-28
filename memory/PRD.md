@@ -1224,3 +1224,12 @@ NOTE: backend change — user must redeploy for production.
   - app/encounters/[id].tsx: payment-status chip shows actual collected (sum of linked_receipts.paid);
     billing section adds a "Collected: ₹X" line alongside "Consultation fee".
 - Verified in preview: a paid encounter shows Paid · ₹500 / Consultation fee ₹500 / Collected ₹500 consistently.
+
+## Claude model migration (2026-11)
+- Migrated all backend AI calls from the retiring Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
+  to Claude Sonnet 5.5 (claude-sonnet-5-5) via Emergent universal key / emergentintegrations.
+  Files: routers/wave_more.py (Rx suggest, interactions), routers/wave3.py (voice-to-rx, gist),
+  routers/encounters.py (dictation SOAP label), routers/ai_clinical.py (discharge summary, field draft),
+  routers/weekly_summary.py (weekly exec summary), _translate_diseases.py (offline script), and the
+  stored "model" labels + related tests. Call pattern unchanged. Verified a live Sonnet 5.5 reply.
+- Gemini-based features (patient AI Assistant, video auto-SOAP/Rx, PHR summary) were untouched.
