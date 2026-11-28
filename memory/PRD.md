@@ -1214,3 +1214,13 @@ NOTE: backend change — user must redeploy for production.
   dashboard.tsx kept only as super_owner's SuperOwnerDashboard container (no staff links point to it).
 - Encounters worklist: added a "Closed" filter chip (counts closed encounters client-side).
 - Bookings page: added horizontal padding (body style) so cards don't touch screen edges.
+
+## Paid-amount consistency fix (2026-11)
+- Bug (prod): patient timeline + encounter detail showed "Paid ₹1000" (the stamped default consultation
+  fee) while the actual receipt/collected was ₹800.
+- Fix (frontend only; backend already returns receipts[].paid + encounter_id):
+  - app/encounters/timeline.tsx: visit chip now shows actual collected amount per encounter
+    (sum of that encounter's receipts), not v.fee_amount.
+  - app/encounters/[id].tsx: payment-status chip shows actual collected (sum of linked_receipts.paid);
+    billing section adds a "Collected: ₹X" line alongside "Consultation fee".
+- Verified in preview: a paid encounter shows Paid · ₹500 / Consultation fee ₹500 / Collected ₹500 consistently.

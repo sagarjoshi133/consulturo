@@ -74,6 +74,12 @@ export default function PatientTimelineScreen() {
   const money = (n?: number) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
   const totalPaid = receipts.reduce((s, r) => s + Number(r.paid || 0), 0);
   const totalDue = receipts.reduce((s, r) => s + Number(r.balance || 0), 0);
+  // Actual amount collected per visit (sum of that encounter's receipts),
+  // so the visit chip matches the receipt — never the stamped default fee.
+  const paidByEnc = receipts.reduce<Record<string, number>>((m, r) => {
+    if (r.encounter_id) m[r.encounter_id] = (m[r.encounter_id] || 0) + Number(r.paid || 0);
+    return m;
+  }, {});
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -114,7 +120,14 @@ export default function PatientTimelineScreen() {
                 {!!v.chief_complaint && <Text style={styles.cardComplaint} numberOfLines={2}>{v.chief_complaint}</Text>}
                 <View style={styles.chipRow}>
                   {!!STAGE[v.stage || ''] && <View style={styles.stageChip}><Text style={styles.stageChipText}>{STAGE[v.stage || '']}</Text></View>}
-                  {!!pm && <View style={[styles.payChip, { backgroundColor: pm.bg }]}><Text style={[styles.payChipText, { color: pm.color }]}>{pm.label}{v.fee_amount ? ` ₹${v.fee_amount}` : ''}</Text></View>}
+                  {!!pm && (() => {
+                    const amt = paidByEnc[v.encounter_id] || 0;
+                    return (
+                      <View style={[styles.payChip, { backgroundColor: pm.bg }]}>
+                        <Text style={[styles.payChipText, { color: pm.color }]}>{pm.label}{amt > 0 ? ` ${money(amt)}` : ''}</Text>
+                      </View>
+                    );
+                  })()}
                   {!!v.prescription_id && <View style={styles.rxChip}><Ionicons name="document-text" size={11} color={COLORS.success} /><Text style={styles.rxChipText}>Rx</Text></View>}
                 </View>
               </TouchableOpacity>

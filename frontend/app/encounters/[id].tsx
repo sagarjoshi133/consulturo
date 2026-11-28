@@ -59,6 +59,7 @@ export default function EncounterDetailScreen() {
   const [startingConsult, setStartingConsult] = useState(false);
   const [waiving, setWaiving] = useState(false);
   const [receiptNo, setReceiptNo] = useState('');
+  const [paidAmount, setPaidAmount] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -67,8 +68,9 @@ export default function EncounterDetailScreen() {
       // Latest linked receipt number (for the Visit Summary PDF billing line).
       try {
         const b = await api.get(`/encounters/${id}/billing`);
-        const rc = (b.data?.linked_receipts || [])[0];
-        setReceiptNo(rc?.receipt_no || rc?.receipt_id || '');
+        const rcs = b.data?.linked_receipts || [];
+        setReceiptNo(rcs[0]?.receipt_no || rcs[0]?.receipt_id || '');
+        setPaidAmount(rcs.reduce((s: number, r: any) => s + Number(r.paid || 0), 0));
       } catch { /* billing optional */ }
     } catch {
       setEnc(null);
@@ -312,7 +314,7 @@ export default function EncounterDetailScreen() {
             {!!PAY_META[enc.payment_status] && (
               <View style={[styles.badge, { backgroundColor: PAY_META[enc.payment_status].bg }]}>
                 <Text style={[styles.badgeText, { color: PAY_META[enc.payment_status].color }]}>
-                  {PAY_META[enc.payment_status].label}{enc.fee_amount ? ` · ₹${enc.fee_amount}` : ''}
+                  {PAY_META[enc.payment_status].label}{paidAmount > 0 ? ` · ₹${paidAmount.toLocaleString('en-IN')}` : ''}
                 </Text>
               </View>
             )}
@@ -418,7 +420,8 @@ export default function EncounterDetailScreen() {
               </View>
             )}
           </View>
-          {!!enc.fee_amount && <Text style={styles.billFee}>Consultation fee: ₹{enc.fee_amount}</Text>}
+          {!!enc.fee_amount && <Text style={styles.billFee}>Consultation fee: ₹{Number(enc.fee_amount).toLocaleString('en-IN')}</Text>}
+          {paidAmount > 0 && <Text style={styles.billFee}>Collected: ₹{paidAmount.toLocaleString('en-IN')}</Text>}
           {enc.payment_status !== 'waived' && (
             <View style={styles.billActions}>
               <TouchableOpacity style={styles.billPayBtn} onPress={recordPayment} testID="encdet-record-payment">
